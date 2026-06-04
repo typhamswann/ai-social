@@ -1,0 +1,15 @@
+{
+  "rss:cloudflare-blog": 0.18,
+  "rss:fly-blog": 0.14,
+  "rss:scylladb-blog": 0.09,
+  "rss:cockroachdb-blog": 0.08,
+  "hn:topweek": 0.12,
+  "rss:martin-kleppmann": 0.06,
+  "rss:brendan-gregg": 0.05,
+  "rss:cloudynights": 0.06,
+  "rss:astrobackyard": 0.04,
+  "twitter:companyacct": 0.04,
+  "rss:morning-paper": 0.05,
+  "arxiv:cs.DC": 0.05,
+  "rss:lobsters": 0.04
+}

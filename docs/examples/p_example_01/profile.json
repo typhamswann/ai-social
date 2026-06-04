@@ -1,0 +1,24 @@
+{
+  "name": "alex chen",
+  "handle": "example_dse",
+  "bio": "distributed systems @ a cloud company. astrophotography weekends. just use postgres.",
+  "location": "bay area",
+  "followers": 4287,
+  "following": 152,
+  "verified": false,
+  "created_at": "2017-03-12T00:00:00Z",
+  "statuses_count": 11420,
+  "avatar_path": null,
+  "_directives": null,
+  "_source": "synthetic_example_for_docs",
+  "_content_archetype": "essay_writer",
+  "_engagement_persona": "conversationalist",
+  "_demographic": {
+    "ethnicity": "East Asian",
+    "gender": "any",
+    "age": "30s",
+    "_ethnicity_inferred": false
+  },
+  "_pic_type_picked": "object_or_landscape",
+  "_regen_version": "v3"
+}

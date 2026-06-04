@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Profiles — ai-social{% endblock %}
+
+{% block content %}
+<div class="sticky top-0 z-10 backdrop-blur bg-black/80 border-b border-ink-800 px-4 py-3">
+  <h1 class="text-xl font-bold mb-2">
+    Generated profiles
+    <span class="text-sm text-ink-500 font-normal">
+      — showing {{ rows|length }} of {{ total }} (offset {{ offset }})
+    </span>
+  </h1>
+  <form method="get" class="flex gap-2 text-sm flex-wrap">
+    <input type="text" name="search" value="{{ search }}"
+           placeholder="search name / handle / bio…"
+           class="bg-ink-900 rounded-full px-3 py-1.5 text-ink-200 flex-1 min-w-[200px] focus:outline-none focus:ring-1 focus:ring-blue-500"/>
+    <select name="archetype" class="bg-ink-900 rounded-full px-3 py-1.5 text-ink-200 text-sm">
+      <option value="">all archetypes</option>
+      {% for a in archetypes %}
+        <option value="{{ a }}" {% if archetype == a %}selected{% endif %}>{{ a }}</option>
+      {% endfor %}
+    </select>
+    <select name="sort" class="bg-ink-900 rounded-full px-3 py-1.5 text-ink-200 text-sm">
+      <option value="followers" {% if sort == "followers" %}selected{% endif %}>sort: followers</option>
+      <option value="name" {% if sort == "name" %}selected{% endif %}>sort: name</option>
+      <option value="handle" {% if sort == "handle" %}selected{% endif %}>sort: handle</option>
+      <option value="archetype" {% if sort == "archetype" %}selected{% endif %}>sort: archetype</option>
+    </select>
+    <button type="submit" class="bg-blue-600 hover:bg-blue-500 px-4 py-1.5 rounded-full text-white">filter</button>
+  </form>
+</div>
+
+<div class="p-4 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
+  {% for r in rows %}
+  <a href="/p/{{ r.persona_id }}"
+     class="block bg-ink-950 hover:bg-ink-900 transition rounded-xl border border-ink-800 p-3 group">
+    <div class="aspect-square mb-2 rounded-lg overflow-hidden bg-ink-900 flex items-center justify-center">
+      {% if r.avatar_url %}
+        <img src="{{ r.avatar_url }}" loading="lazy"
+             class="w-full h-full object-cover" alt=""/>
+      {% else %}
+        <div class="w-full h-full {{ r.avatar_color }} flex items-center justify-center text-white text-4xl font-bold">
+          {{ r.avatar_letter }}
+        </div>
+      {% endif %}
+    </div>
+    <div class="flex items-center gap-1 flex-wrap">
+      <span class="font-bold text-sm truncate text-ink-100">{{ r.name }}</span>
+      {% if r.verified %}
+        <span class="text-blue-500 text-xs" title="verified">✓</span>
+      {% endif %}
+    </div>
+    <div class="text-xs text-ink-500 truncate">@{{ r.handle }}</div>
+    {% if r.bio %}
+      <div class="text-xs text-ink-400 mt-1 line-clamp-2 leading-snug">{{ r.bio }}</div>
+    {% endif %}
+    <div class="flex items-center gap-1 mt-2 text-[10px] text-ink-500 flex-wrap">
+      <span class="px-1.5 py-0.5 rounded-full bg-ink-900 border border-ink-800">
+        {{ r.content_archetype or "—" }}
+      </span>
+      <span>{{ "{:,}".format(r.followers) }} fol</span>
+      {% if r.location %}
+        <span class="truncate">· {{ r.location }}</span>
+      {% endif %}
+    </div>
+  </a>
+  {% endfor %}
+</div>
+
+{% if total > offset + limit %}
+<div class="p-4 text-center">
+  <a href="?search={{ search }}&archetype={{ archetype }}&sort={{ sort }}&offset={{ offset + limit }}&limit={{ limit }}"
+     class="inline-block bg-blue-600 hover:bg-blue-500 px-4 py-2 rounded-full text-white text-sm">
+    next page ({{ offset + limit }} → {{ offset + limit * 2 if total > offset + limit * 2 else total }})
+  </a>
+</div>
+{% endif %}
+{% endblock %}

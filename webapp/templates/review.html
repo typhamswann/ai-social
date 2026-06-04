@@ -1,0 +1,369 @@
+{% extends "base.html" %}
+{% block title %}Review · ai·social{% endblock %}
+
+{% block content %}
+<header class="sticky top-0 z-10 bg-black/80 backdrop-blur border-b border-ink-800">
+  <div class="px-4 py-3 flex items-center justify-between gap-3">
+    <h1 class="text-[20px] font-bold text-white leading-tight">Review</h1>
+    <div class="flex items-center gap-2">
+      <button id="clear-btn" type="button"
+              class="text-[14px] px-4 py-1.5 rounded-full border border-rose-700 text-rose-300 hover:bg-rose-900/30 hover:text-rose-200 transition flex items-center gap-1.5"
+              title="Delete every review (verdict + tags + reason). Cannot be undone.">
+        <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="3 6 5 6 21 6"/><path d="M19 6 L17.94 19.06 a2 2 0 0 1 -2 1.94 H8.06 a2 2 0 0 1 -2 -1.94 L5 6"/><path d="M10 11 V17"/><path d="M14 11 V17"/><path d="M9 6 V4 a2 2 0 0 1 2 -2 H13 a2 2 0 0 1 2 2 V6"/>
+        </svg>
+        <span id="clear-btn-label">Clear all</span>
+      </button>
+      <button id="copy-btn" type="button"
+              class="text-[14px] px-4 py-1.5 rounded-full bg-white text-black font-bold hover:bg-ink-200 transition flex items-center gap-1.5">
+        <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15 H4 a2 2 0 0 1 -2 -2 V4 a2 2 0 0 1 2 -2 H13 a2 2 0 0 1 2 2 V5"/>
+        </svg>
+        <span id="copy-btn-label">Copy export</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="px-4 pb-2 flex items-center gap-3 text-[13px] flex-wrap">
+    <span class="text-white font-semibold">{{ review_stats.reviewed }}/{{ review_stats.total }} reviewed</span>
+    <span class="text-emerald-400">{{ review_stats.good }} good</span>
+    <span class="text-rose-400">{{ review_stats.bad }} bad</span>
+    <span class="text-amber-400">{{ review_stats.unsure }} unsure</span>
+    <span class="text-ink-500">{{ review_stats.unreviewed }} unreviewed</span>
+  </div>
+
+  <form method="get" action="/review" class="px-4 pb-3 flex items-center gap-2 text-[13px] flex-wrap">
+    <select name="kind" class="bg-ink-900 border border-ink-800 rounded-md px-2 py-1 text-white">
+      <option value="all" {% if kind == "all" %}selected{% endif %}>all types</option>
+      <option value="post" {% if kind == "post" %}selected{% endif %}>posts only</option>
+      <option value="reply" {% if kind == "reply" %}selected{% endif %}>replies only</option>
+    </select>
+    <select name="show" class="bg-ink-900 border border-ink-800 rounded-md px-2 py-1 text-white">
+      <option value="all" {% if show == "all" %}selected{% endif %}>all</option>
+      <option value="unreviewed" {% if show == "unreviewed" %}selected{% endif %}>unreviewed</option>
+      <option value="good" {% if show == "good" %}selected{% endif %}>good</option>
+      <option value="bad" {% if show == "bad" %}selected{% endif %}>bad</option>
+      <option value="unsure" {% if show == "unsure" %}selected{% endif %}>unsure</option>
+    </select>
+    <input name="genre" value="{{ genre or '' }}" placeholder="genre"
+           class="bg-ink-900 border border-ink-800 rounded-md px-2 py-1 text-white placeholder-ink-500 w-28"/>
+    {% if avail_cohorts %}
+    <select name="cohort" class="bg-ink-900 border border-ink-800 rounded-md px-2 py-1 text-white">
+      <option value="" {% if not cohort %}selected{% endif %}>all runs</option>
+      <option value="main" {% if cohort == "main" %}selected{% endif %}>main (no cohort tag)</option>
+      {% for c in avail_cohorts %}
+        <option value="{{ c }}" {% if cohort == c %}selected{% endif %}>{{ c }}</option>
+      {% endfor %}
+    </select>
+    {% endif %}
+    <button type="submit" class="px-3 py-1 bg-ink-900 border border-ink-800 hover:bg-ink-800 rounded-md text-white">apply</button>
+    <span class="text-ink-500 ml-auto text-[12px]">J/K nav · 1=good 2=bad 3=unsure 0=clear</span>
+  </form>
+</header>
+
+<div id="post-list">
+{% for post in posts %}
+<article data-post-id="{{ post.post_id }}"
+         data-verdict="{{ post.review.verdict or '' }}"
+         class="review-row border-b border-ink-800 px-4 py-3 transition
+                {% if post.review.verdict == 'good' %}bg-emerald-950/30
+                {% elif post.review.verdict == 'bad' %}bg-rose-950/30
+                {% elif post.review.verdict == 'unsure' %}bg-amber-950/20{% endif %}">
+  <div class="flex gap-3">
+    <a href="/p/{{ post.persona.persona_id }}" class="shrink-0">
+      {% if post.persona.avatar_url %}
+        <img src="{{ post.persona.avatar_url }}" class="w-10 h-10 rounded-full object-cover bg-ink-900" alt="">
+      {% else %}
+        <div class="w-10 h-10 rounded-full {{ post.persona.avatar_color }} flex items-center justify-center text-white font-bold">
+          {{ post.persona.avatar_letter }}
+        </div>
+      {% endif %}
+    </a>
+    <div class="flex-1 min-w-0">
+      <div class="flex items-center gap-1.5 text-[15px] leading-tight">
+        <a href="/p/{{ post.persona.persona_id }}" class="font-bold text-white hover:underline truncate">{{ post.persona.title }}</a>
+        <span class="text-ink-400 truncate">@{{ post.persona.handle }}</span>
+        <span class="text-ink-400">·</span>
+        <span class="text-ink-400">{{ format_relative(post.published_at) }}</span>
+        <span class="ml-auto flex items-center gap-1.5">
+          {% if post.item_type == 'reply' %}
+            <span class="text-[11px] px-1.5 py-0.5 rounded text-ink-400 border border-ink-700">reply</span>
+          {% endif %}
+          {% if post.metrics.genre %}
+            <span class="text-[11px] px-1.5 py-0.5 rounded text-ink-400 border border-ink-700">
+              {{ post.metrics.genre|replace('_',' ') }}{% if post.metrics.frame %} · {{ post.metrics.frame }}{% endif %}
+            </span>
+          {% endif %}
+        </span>
+      </div>
+
+      {% if post.parent_item and post.item_type == 'reply' %}
+      <div class="text-[13px] text-ink-400 mt-0.5">
+        Replying to <span class="text-brand">@{{ post.parent_item.author_handle or post.parent_item.platform }}</span>
+      </div>
+      {% endif %}
+
+      <div class="text-[15px] text-ink-50 whitespace-pre-wrap leading-snug mt-0.5 break-words">{{ post.body }}</div>
+
+      {# Media block — chart_post / meme_post / image_post / clip_share render
+         attached media right under the body text. Mirrors _post_card.html so
+         the review tool sees the same visual the timeline does. The
+         metrics.media JSON is set by webapp.materialize from action.media on
+         the engagement JSONL. #}
+      {% if post.metrics.media %}
+        {% set _m = post.metrics.media %}
+        <div class="mt-3 rounded-2xl overflow-hidden border border-ink-700 bg-black max-w-[560px]">
+          {% if _m.kind == 'image' %}
+            <img src="/{{ _m.path }}" alt="{{ _m.alt or '' }}"
+                 loading="lazy"
+                 class="w-full h-auto max-h-[480px] object-contain bg-black" />
+          {% elif _m.kind == 'video_clip' or _m.kind == 'audio_clip' %}
+            <video controls muted loop playsinline preload="metadata"
+                   {% if _m.poster %}poster="{{ _m.poster }}"{% endif %}
+                   class="w-full h-auto max-h-[480px] bg-black">
+              <source src="/{{ _m.path }}" type="video/mp4" />
+            </video>
+          {% endif %}
+        </div>
+      {% endif %}
+
+      {# Link card for Frame B (link-share) posts #}
+      {% if post.parent_item and post.item_type == 'post' and post.metrics.frame == 'B' %}
+      <a href="{{ post.parent_item.url or '#' }}" target="_blank" rel="noopener"
+         class="mt-3 block border border-ink-700 rounded-2xl overflow-hidden hover:bg-ink-900/50 transition">
+        <div class="px-3 py-2.5">
+          <div class="text-[12px] text-ink-400 truncate">
+            {% if post.parent_item.url and '://' in post.parent_item.url %}
+              {{ post.parent_item.url.split('/')[2] }}
+            {% else %}
+              {{ post.parent_item.platform }}
+            {% endif %}
+          </div>
+          {% if post.parent_item.title %}
+            <div class="text-[14px] text-white font-medium leading-snug line-clamp-2 mt-0.5">{{ post.parent_item.title }}</div>
+          {% endif %}
+          {% if post.parent_item.body_snippet %}
+            <div class="text-[13px] text-ink-400 leading-snug line-clamp-2 mt-1">{{ post.parent_item.body_snippet }}</div>
+          {% endif %}
+        </div>
+      </a>
+      {% endif %}
+
+      {# Verdict controls — segmented buttons #}
+      <div class="mt-3 flex items-center gap-1.5 flex-wrap">
+        <div class="inline-flex rounded-full border border-ink-800 overflow-hidden text-[13px]">
+          <button class="verdict-btn px-3 py-1 transition border-r border-ink-800
+                         {% if post.review.verdict == 'good' %}bg-emerald-600 text-white font-semibold
+                         {% else %}text-ink-400 hover:bg-emerald-500/10 hover:text-emerald-400{% endif %}"
+                  data-verdict="good">Good</button>
+          <button class="verdict-btn px-3 py-1 transition border-r border-ink-800
+                         {% if post.review.verdict == 'bad' %}bg-rose-600 text-white font-semibold
+                         {% else %}text-ink-400 hover:bg-rose-500/10 hover:text-rose-400{% endif %}"
+                  data-verdict="bad">Bad</button>
+          <button class="verdict-btn px-3 py-1 transition
+                         {% if post.review.verdict == 'unsure' %}bg-amber-600 text-white font-semibold
+                         {% else %}text-ink-400 hover:bg-amber-500/10 hover:text-amber-400{% endif %}"
+                  data-verdict="unsure">Unsure</button>
+        </div>
+        <button class="verdict-btn text-[13px] px-2 py-1 rounded-full text-ink-500 hover:text-white hover:bg-ink-900 transition"
+                data-verdict="">clear</button>
+        <span class="save-status text-[12px] text-ink-500 ml-1"></span>
+      </div>
+
+      <div class="bad-detail mt-2.5 {% if post.review.verdict != 'bad' %}hidden{% endif %}">
+        <div class="flex flex-wrap gap-1.5 mb-2">
+          {% set tag_options = [
+            'review-prose',
+            'aphoristic',
+            'X-not-Y compression',
+            'headline opener',
+            'shrug closer',
+            'off-character voice',
+            'wrong register',
+            'incoherent',
+            'doesn\'t stand alone',
+            'too long',
+            'too short',
+            'shallow / no insight',
+            'sounds like an ad',
+            'other'
+          ] %}
+          {% for tag in tag_options %}
+            <button type="button"
+                    class="tag-btn px-2.5 py-1 rounded-full border text-[12px] transition
+                           {% if tag in post.review.tags %}bg-rose-600 border-rose-500 text-white
+                           {% else %}bg-transparent border-ink-700 text-ink-400 hover:border-rose-700 hover:text-rose-300{% endif %}"
+                    data-tag="{{ tag }}">{{ tag }}</button>
+          {% endfor %}
+        </div>
+        <textarea class="reason-input w-full bg-ink-900 border border-ink-800 rounded-lg px-3 py-2 text-[14px] text-white placeholder-ink-500 focus:outline-none focus:ring-1 focus:ring-rose-500 focus:border-rose-500"
+                  rows="2"
+                  placeholder="why is this bad? (optional — be specific so I can tune the prompt)">{{ post.review.reason }}</textarea>
+      </div>
+    </div>
+  </div>
+</article>
+{% endfor %}
+
+{% if posts|length == 0 %}
+<div class="px-4 py-16 text-center text-ink-500">no posts match the current filter</div>
+{% endif %}
+</div>
+
+<script>
+(() => {
+  function debounce(fn, ms) {
+    let t; return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), ms); };
+  }
+
+  function rowState(article) {
+    const verdict = article.dataset.verdict || null;
+    const tagBtns = article.querySelectorAll('.tag-btn');
+    const tags = Array.from(tagBtns)
+      .filter(b => b.classList.contains('bg-rose-600'))
+      .map(b => b.dataset.tag);
+    const reason = (article.querySelector('.reason-input')?.value || '').trim();
+    return { verdict, tags, reason };
+  }
+
+  async function save(article) {
+    const post_id = article.dataset.postId;
+    const status = article.querySelector('.save-status');
+    const { verdict, tags, reason } = rowState(article);
+    if (status) { status.textContent = 'saving…'; }
+    try {
+      const r = await fetch(`/api/review/${post_id}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ verdict, reason, tags }),
+      });
+      if (!r.ok) throw new Error(await r.text());
+      if (status) { status.textContent = 'saved'; }
+      setTimeout(() => { if (status) status.textContent = ''; }, 1200);
+    } catch (e) {
+      if (status) { status.textContent = 'error'; status.className = 'save-status text-[12px] text-rose-400 ml-1'; }
+      console.error(e);
+    }
+  }
+  const debouncedSave = debounce(save, 500);
+
+  function applyVerdictUI(article, verdict) {
+    article.dataset.verdict = verdict || '';
+    article.classList.remove('bg-emerald-950/30','bg-rose-950/30','bg-amber-950/20');
+    if (verdict === 'good') article.classList.add('bg-emerald-950/30');
+    else if (verdict === 'bad') article.classList.add('bg-rose-950/30');
+    else if (verdict === 'unsure') article.classList.add('bg-amber-950/20');
+
+    const detail = article.querySelector('.bad-detail');
+    if (detail) detail.classList.toggle('hidden', verdict !== 'bad');
+
+    article.querySelectorAll('.verdict-btn[data-verdict]').forEach(btn => {
+      const v = btn.dataset.verdict;
+      // reset
+      btn.classList.remove(
+        'bg-emerald-600','bg-rose-600','bg-amber-600','text-white','font-semibold'
+      );
+      btn.classList.add('text-ink-400');
+      btn.classList.remove('hover:bg-emerald-500/10','hover:text-emerald-400',
+                           'hover:bg-rose-500/10','hover:text-rose-400',
+                           'hover:bg-amber-500/10','hover:text-amber-400');
+      if (v === 'good') btn.classList.add('hover:bg-emerald-500/10','hover:text-emerald-400');
+      if (v === 'bad')  btn.classList.add('hover:bg-rose-500/10','hover:text-rose-400');
+      if (v === 'unsure') btn.classList.add('hover:bg-amber-500/10','hover:text-amber-400');
+      if (v === '' || !v) {
+        btn.classList.remove('text-ink-400');
+        btn.classList.add('text-ink-500');
+      }
+      if (v && v === verdict) {
+        btn.classList.remove('text-ink-400');
+        btn.classList.add('text-white','font-semibold');
+        if (verdict === 'good') btn.classList.add('bg-emerald-600');
+        if (verdict === 'bad')  btn.classList.add('bg-rose-600');
+        if (verdict === 'unsure') btn.classList.add('bg-amber-600');
+      }
+    });
+  }
+
+  document.querySelectorAll('.review-row').forEach(article => {
+    article.querySelectorAll('.verdict-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        applyVerdictUI(article, btn.dataset.verdict || null);
+        save(article);
+      });
+    });
+    article.querySelectorAll('.tag-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const on = btn.classList.toggle('bg-rose-600');
+        btn.classList.toggle('border-rose-500', on);
+        btn.classList.toggle('text-white', on);
+        btn.classList.toggle('border-ink-700', !on);
+        btn.classList.toggle('text-ink-400', !on);
+        save(article);
+      });
+    });
+    const ta = article.querySelector('.reason-input');
+    if (ta) ta.addEventListener('input', () => debouncedSave(article));
+  });
+
+  // Keyboard nav
+  let focusedIdx = -1;
+  const rows = Array.from(document.querySelectorAll('.review-row'));
+  function focusRow(i) {
+    if (i < 0 || i >= rows.length) return;
+    rows.forEach(r => r.classList.remove('ring-1','ring-brand'));
+    rows[i].classList.add('ring-1','ring-brand');
+    rows[i].scrollIntoView({ block: 'center', behavior: 'smooth' });
+    focusedIdx = i;
+  }
+  document.addEventListener('keydown', (e) => {
+    if (['TEXTAREA','INPUT','SELECT'].includes(e.target.tagName)) return;
+    if (e.key === 'j' || e.key === 'ArrowDown') { e.preventDefault(); focusRow(Math.min(rows.length-1, focusedIdx+1)); }
+    if (e.key === 'k' || e.key === 'ArrowUp')   { e.preventDefault(); focusRow(Math.max(0, focusedIdx-1)); }
+    if (focusedIdx < 0) return;
+    const article = rows[focusedIdx];
+    if (e.key === '1') { applyVerdictUI(article, 'good'); save(article); }
+    if (e.key === '2') { applyVerdictUI(article, 'bad'); save(article); }
+    if (e.key === '3') { applyVerdictUI(article, 'unsure'); save(article); }
+    if (e.key === '0') { applyVerdictUI(article, null); save(article); }
+  });
+
+  // Copy export
+  const btn = document.getElementById('copy-btn');
+  const lbl = document.getElementById('copy-btn-label');
+  btn.addEventListener('click', async () => {
+    const orig = lbl.textContent;
+    lbl.textContent = '…';
+    try {
+      const r = await fetch('/api/review/export?verdict=all');
+      const txt = await r.text();
+      await navigator.clipboard.writeText(txt);
+      lbl.textContent = 'copied!';
+      setTimeout(() => { lbl.textContent = orig; }, 1500);
+    } catch (e) {
+      lbl.textContent = 'failed';
+      console.error(e);
+    }
+  });
+
+  // Clear all reviews (destructive — confirm first, then reload)
+  const clearBtn = document.getElementById('clear-btn');
+  const clearLbl = document.getElementById('clear-btn-label');
+  clearBtn.addEventListener('click', async () => {
+    if (!confirm('Delete every review (verdict + tags + reason)? This cannot be undone.')) return;
+    const orig = clearLbl.textContent;
+    clearLbl.textContent = 'clearing…';
+    try {
+      const r = await fetch('/api/review/clear', { method: 'POST' });
+      if (!r.ok) throw new Error(await r.text());
+      const data = await r.json();
+      clearLbl.textContent = `cleared ${data.deleted}`;
+      setTimeout(() => window.location.reload(), 600);
+    } catch (e) {
+      clearLbl.textContent = 'failed';
+      console.error(e);
+      setTimeout(() => { clearLbl.textContent = orig; }, 2000);
+    }
+  });
+})();
+</script>
+{% endblock %}

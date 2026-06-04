@@ -1,0 +1,20 @@
+{
+  "rt_targets": {
+    "companyacct": 1
+  },
+  "reply_targets": {
+    "otherdev": 1,
+    "thirdparty": 1,
+    "otherengineer": 1
+  },
+  "mention_targets": {},
+  "follow_targets": {},
+  "weights": {
+    "otherdev": 1.5,
+    "thirdparty": 1.5,
+    "otherengineer": 1.5,
+    "companyacct": 0.5
+  },
+  "n_corpus_items_scanned": 10,
+  "built_from": "corpus"
+}

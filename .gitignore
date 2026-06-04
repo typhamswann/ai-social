@@ -1,0 +1,125 @@
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# --- Virtual environments ---
+.venv/
+venv/
+env/
+ENV/
+
+# --- IDE / OS ---
+.DS_Store
+.vscode/
+.idea/
+*.swp
+*.swo
+.claude/
+.cursor/
+
+# --- Secrets / credentials ---
+.env
+.env.*
+!.env.example
+*.secret
+secrets/
+spinstack_env
+
+# --- Data: too big or regeneratable ---
+# Primary DuckDB store (~4GB+) — regenerate via the ingest pipeline.
+data/world_context.duckdb
+data/world_context.duckdb.*
+data/world_context.duckdb.wal
+data/*.duckdb
+data/*.duckdb.bak
+data/*.duckdb.broken
+data/*.duckdb.wal
+ai_social.db
+*.sqlite
+*.sqlite3
+
+# Embedding shards (regenerate from items)
+data/_embed_shards/
+
+# Audio cache (downloaded for transcription, deleted after persist)
+data/audio_cache/
+
+# Raw fetch dumps (kept for forensics; large + binary)
+data/raw/
+
+# Local engagement-decision dumps (per-persona, regen via sim run)
+data/engagement/
+data/engagement_twitter/
+
+# Sim index (regen via scripts/precompute_persona_similarities.py)
+data/sim_index/
+
+# Training data (sensitive — Opus/Sonnet outputs, raw Twitter corpora).
+# Distribute trained LoRA weights via HuggingFace Hub instead.
+data/training/
+
+# Per-day eval rosters + logs (regen via find_active_personas.py + scripts)
+data/eval/twitter_pool_active_*.txt
+data/eval/lifeworld*_test_personas.txt
+data/eval/lifeworld*_author_ids.txt
+data/eval/lifeworld_*_active.txt
+data/eval/twitter_pool_daily_*.log
+data/eval/discovery_daily_*.log
+data/eval/*.parquet
+data/eval/*.duckdb
+
+# --- Generated stream files ---
+streams/
+streams_twitter/
+
+# --- Persona pools (large; users build their own via twitter_pool_build.py) ---
+# An OSS clone bootstraps its own pool from candidate Twitter handles.
+# Sample personas for docs/demos live under docs/examples/.
+personas/
+personas_twitter/
+personas_archive_*/
+
+# --- Per-persona derived artifacts (whitelisted above for legacy) ---
+personas/*/follow_graph.json
+personas/*/engagement_fingerprint.json
+personas/*/genre_voice.json
+personas/*/timeline_cloud/
+personas/*/source_dist.json.pre_*
+personas_twitter/*/follow_graph.json
+personas_twitter/*/engagement_fingerprint.json
+personas_twitter/*/genre_voice.json
+personas_twitter/*/timeline_cloud/
+personas_twitter/*/source_dist.json.pre_*
+
+# --- Trained model artifacts (distribute via HF Hub) ---
+models/
+batches/
+
+# --- World models (per-persona introspection dumps, dev-only) ---
+world_models/
+
+# --- Scratch / outputs / notes ---
+outputs/
+notes/
+.vercel
+
+# --- Backup / temp / logs ---
+*.bak
+*.tmp
+*.temp
+*~
+*.log
+logs/
+
+# --- Notebooks ---
+.ipynb_checkpoints/

@@ -1,0 +1,134 @@
+{
+  "_doc": "What an LLM would default to if asked 'list popular sources about X'. We track our admitted overlap with these to verify we're not just reproducing LLM-default lists. Gate: overall overlap < 50%.",
+  "ai_ml": {
+    "expected": [
+      "reddit:MachineLearning",
+      "reddit:singularity",
+      "reddit:artificial",
+      "reddit:OpenAI",
+      "reddit:ChatGPT",
+      "twitter:ylecun",
+      "twitter:sama",
+      "twitter:elonmusk",
+      "twitter:karpathy",
+      "twitter:demishassabis",
+      "substack:importai",
+      "youtube:DeepLearningAI"
+    ]
+  },
+  "software_eng": {
+    "expected": [
+      "reddit:programming",
+      "reddit:webdev",
+      "reddit:learnprogramming",
+      "reddit:cscareerquestions",
+      "twitter:dhh",
+      "twitter:elonmusk",
+      "twitter:LinusTorvalds",
+      "twitter:gvanrossum",
+      "youtube:freeCodeCamp",
+      "github:trending"
+    ]
+  },
+  "markets_macro": {
+    "expected": [
+      "reddit:wallstreetbets",
+      "reddit:investing",
+      "reddit:personalfinance",
+      "reddit:stocks",
+      "twitter:elonmusk",
+      "twitter:WarrenBuffett",
+      "twitter:CathieDWood",
+      "twitter:RayDalio",
+      "youtube:CNBC"
+    ]
+  },
+  "hard_science": {
+    "expected": [
+      "reddit:science",
+      "reddit:askscience",
+      "reddit:Physics",
+      "twitter:NeildeGrasseTyson",
+      "twitter:NASA",
+      "youtube:Veritasium",
+      "youtube:VeritasiumOriginal"
+    ]
+  },
+  "geopolitics": {
+    "expected": [
+      "reddit:worldnews",
+      "reddit:politics",
+      "reddit:news",
+      "reddit:geopolitics",
+      "twitter:nytimes",
+      "twitter:CNN",
+      "twitter:BBCBreaking"
+    ]
+  },
+  "pop_culture": {
+    "expected": [
+      "reddit:movies",
+      "reddit:popculturechat",
+      "reddit:Music",
+      "reddit:television",
+      "twitter:PopBase",
+      "twitter:PopCrave"
+    ]
+  },
+  "sports_games": {
+    "expected": [
+      "reddit:nba",
+      "reddit:nfl",
+      "reddit:soccer",
+      "twitter:espn",
+      "twitter:NFL",
+      "twitter:NBA"
+    ]
+  },
+  "health_longevity": {
+    "expected": [
+      "reddit:Fitness",
+      "reddit:loseit",
+      "reddit:nutrition",
+      "twitter:hubermanlab",
+      "twitter:PeterAttiaMD",
+      "twitter:RhondaPatrick"
+    ]
+  },
+  "hobbies_crafts": {
+    "expected": [
+      "reddit:woodworking",
+      "reddit:photography",
+      "reddit:DIY",
+      "youtube:DIYProjects"
+    ]
+  },
+  "locale": {
+    "expected": [
+      "reddit:nyc",
+      "reddit:LosAngeles",
+      "reddit:london",
+      "reddit:bayarea",
+      "twitter:nytimes",
+      "twitter:LATimes"
+    ]
+  },
+  "niche_professional": {
+    "expected": [
+      "reddit:medicine",
+      "reddit:LawSchool",
+      "reddit:AskAcademia",
+      "twitter:DrEricTopol"
+    ]
+  },
+  "weird_contrarian": {
+    "expected": [
+      "reddit:slatestarcodex",
+      "reddit:LessWrong",
+      "reddit:philosophy",
+      "twitter:tylercowen",
+      "substack:astralcodexten",
+      "substack:marginalrevolution"
+    ]
+  }
+}

@@ -1,0 +1,10 @@
+/* small extras on top of Tailwind */
+.line-clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.line-clamp-3 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* persona-doc styling to match Tailwind dark theme */
+.prose-invert h1, .prose-invert h2, .prose-invert h3 { color: #fff; }
+.prose-invert p { color: #d4d4d8; }
+.prose-invert li { color: #d4d4d8; }
+.prose-invert strong { color: #fff; font-weight: 600; }
+.prose-invert em { color: #e4e4e7; font-style: italic; }

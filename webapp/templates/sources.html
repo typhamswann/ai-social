@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}Sources — ai-social{% endblock %}
+
+{% block content %}
+<div class="sticky top-0 z-10 backdrop-blur bg-black/80 border-b border-ink-800 px-4 py-3">
+  <h1 class="text-xl font-bold">Sources</h1>
+  <p class="text-xs text-ink-500">
+    The world-context source registry. Broadcast Twitter accounts (principal /
+    brand / aggregator / journalist / anon) flow into every relevant persona's
+    daily stream; discourse seeds are the persona-harvesting pool.
+  </p>
+
+  <!-- Role filter chips -->
+  <div class="mt-3 flex gap-2 text-xs flex-wrap">
+    <a href="/sources" class="px-2.5 py-1 rounded-full {% if not role_filter %}bg-blue-700 text-white{% else %}bg-ink-900 text-ink-300 border border-ink-800 hover:bg-ink-800{% endif %}">
+      All <span class="text-ink-400">{{ counts.values()|sum }}</span>
+    </a>
+    <a href="/sources?role=broadcast" class="px-2.5 py-1 rounded-full {% if role_filter == 'broadcast' %}bg-indigo-700 text-white{% else %}bg-ink-900 text-ink-300 border border-ink-800 hover:bg-ink-800{% endif %}">
+      Broadcast <span class="text-ink-400">{{ counts.get('broadcast', 0) }}</span>
+    </a>
+    <a href="/sources?role=discourse_seed" class="px-2.5 py-1 rounded-full {% if role_filter == 'discourse_seed' %}bg-amber-700 text-white{% else %}bg-ink-900 text-ink-300 border border-ink-800 hover:bg-ink-800{% endif %}">
+      Discourse seed <span class="text-ink-400">{{ counts.get('discourse_seed', 0) }}</span>
+    </a>
+  </div>
+
+  {% if role_filter == 'broadcast' and sub_role_counts %}
+    <div class="mt-2 flex gap-2 text-[11px] flex-wrap">
+      {% for sr, n in sub_role_counts.items() %}
+        <span class="px-2 py-0.5 rounded-full bg-ink-900 text-ink-400 border border-ink-800">
+          {{ sr|replace('_',' ') }} <span class="text-ink-500">{{ n }}</span>
+        </span>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <form action="/sources" method="get" class="mt-3 flex gap-2">
+    <input type="hidden" name="role" value="{{ role_filter }}">
+    <input name="q" value="{{ q_filter }}" placeholder="search by handle or name…"
+           class="flex-1 bg-ink-900 border border-ink-800 rounded-full px-3 py-1.5 text-sm placeholder-ink-500 focus:outline-none focus:border-ink-700">
+    <input name="platform" value="{{ platform_filter }}" placeholder="platform"
+           class="w-32 bg-ink-900 border border-ink-800 rounded-full px-3 py-1.5 text-sm placeholder-ink-500 focus:outline-none focus:border-ink-700">
+  </form>
+</div>
+
+<div class="divide-y divide-ink-800">
+  {% for src in sources %}
+    <div class="px-4 py-3 hover:bg-ink-950 transition flex items-start gap-3">
+      <div class="shrink-0">
+        {% if src.source_role == 'broadcast' %}
+          <div class="w-9 h-9 rounded-full bg-indigo-700 flex items-center justify-center text-white font-bold text-xs">
+            {% if src.sub_role == 'principal' %}P
+            {% elif src.sub_role == 'brand' %}B
+            {% elif src.sub_role == 'aggregator' %}A
+            {% elif src.sub_role == 'journalist' %}J
+            {% elif src.sub_role == 'anon' %}?
+            {% else %}•{% endif %}
+          </div>
+        {% else %}
+          <div class="w-9 h-9 rounded-full bg-ink-800 flex items-center justify-center text-ink-400 font-bold text-xs">
+            {{ src.platform[0]|upper if src.platform else '?' }}
+          </div>
+        {% endif %}
+      </div>
+      <div class="flex-1 min-w-0">
+        <div class="flex items-center gap-1.5 text-sm leading-tight flex-wrap">
+          <span class="font-bold text-white truncate">{{ src.display_name or src.native_handle }}</span>
+          <span class="text-ink-500 text-xs truncate">{{ src.platform }}:{{ src.native_handle }}</span>
+          {% if src.source_role == 'broadcast' %}
+            <span class="text-[10px] px-1.5 py-0.5 rounded bg-indigo-950 text-indigo-300 border border-indigo-900">
+              broadcast · {{ src.sub_role|replace('_',' ') }}
+            </span>
+          {% endif %}
+          {% if src.topical_cluster %}
+            <span class="text-[10px] px-1.5 py-0.5 rounded bg-ink-900 text-ink-400 border border-ink-800">
+              {{ src.topical_cluster|replace('_',' ') }}
+            </span>
+          {% endif %}
+        </div>
+        <div class="text-xs text-ink-500 mt-0.5 flex gap-3 flex-wrap">
+          <span>{{ src.n_items|default(0) }} items in pool</span>
+          {% if src.audience_size and src.audience_size > 0 %}
+            <span>~{{ "{:,}".format(src.audience_size) }} followers</span>
+          {% endif %}
+          {% if src.last_seen %}
+            <span>last seen {{ format_relative(src.last_seen) }}</span>
+          {% endif %}
+          {% if src.discovery_score %}
+            <span title="Discovery score (network amplification + cluster coherence)">
+              score {{ "%.1f"|format(src.discovery_score) }}
+            </span>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  {% else %}
+    <div class="px-4 py-12 text-center text-ink-500">
+      No sources match — try clearing filters.
+    </div>
+  {% endfor %}
+</div>
+
+{% if sources|length == 500 %}
+  <div class="px-4 py-4 text-center text-xs text-ink-500">Showing first 500. Use filters to narrow.</div>
+{% endif %}
+{% endblock %}

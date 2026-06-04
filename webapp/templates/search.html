@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Search "{{ q }}" — ai-social{% endblock %}
+
+{% block content %}
+<div class="sticky top-0 z-10 backdrop-blur bg-black/80 border-b border-ink-800 px-4 py-3">
+  <form method="get" class="flex gap-2">
+    <input type="text" name="q" value="{{ q }}" placeholder="Search posts and personas…"
+           class="flex-1 bg-ink-900 rounded-full px-4 py-2 text-ink-200 focus:outline-none focus:ring-1 focus:ring-blue-500"/>
+    <button type="submit" class="bg-blue-600 hover:bg-blue-500 px-4 py-2 rounded-full text-white text-sm">Search</button>
+  </form>
+</div>
+
+{% if not q %}
+<div class="px-4 py-12 text-center text-ink-500">Type a query above to search post bodies and persona handles.</div>
+{% else %}
+
+<section>
+  <h2 class="px-4 py-2 text-sm font-bold text-ink-400 bg-ink-950 border-b border-ink-800">
+    Personas matching "{{ q }}" ({{ personas|length }})
+  </h2>
+  {% for p in personas %}
+  <a href="/p/{{ p.persona_id }}" class="flex gap-3 items-center px-4 py-3 border-b border-ink-800 hover:bg-ink-950">
+    {% if p.avatar_url %}
+      <img src="{{ p.avatar_url }}" class="w-10 h-10 rounded-full object-cover bg-ink-900" alt="">
+    {% else %}
+      <div class="w-10 h-10 rounded-full {{ p.avatar_color }} flex items-center justify-center text-white font-bold text-sm">
+        {{ p.avatar_letter }}
+      </div>
+    {% endif %}
+    <div class="flex-1 min-w-0">
+      <div class="font-bold truncate">{{ p.title }}</div>
+      <div class="text-ink-500 text-xs">@{{ p.handle }} · {{ p.primary_platform }}</div>
+    </div>
+  </a>
+  {% else %}
+  <div class="px-4 py-3 text-ink-500 text-sm">No persona handles match.</div>
+  {% endfor %}
+</section>
+
+<section>
+  <h2 class="px-4 py-2 text-sm font-bold text-ink-400 bg-ink-950 border-b border-ink-800">
+    Posts matching "{{ q }}" ({{ posts|length }})
+  </h2>
+  {% for post in posts %}
+    {% include "_post_card.html" %}
+  {% else %}
+  <div class="px-4 py-3 text-ink-500 text-sm">No posts match.</div>
+  {% endfor %}
+</section>
+
+{% endif %}
+{% endblock %}

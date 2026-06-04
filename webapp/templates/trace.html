@@ -1,0 +1,200 @@
+{% extends "base.html" %}
+{% block title %}trace · {{ trace.post.persona.title }}{% endblock %}
+
+{% macro render_block(b) %}
+  {% if b.type == 'kv' %}
+    <div class="grid grid-cols-[180px_1fr] gap-3 py-1.5 text-sm border-b border-ink-900/60">
+      <div class="text-ink-500">{{ b.label }}</div>
+      <div class="text-ink-200 font-mono break-all">{{ b.value if b.value is not none else "—" }}</div>
+    </div>
+  {% elif b.type == 'note' %}
+    <div class="my-3 p-3 rounded-lg bg-amber-950/30 border border-amber-900/40 text-amber-200/90 text-sm">
+      {{ b.value }}
+    </div>
+  {% elif b.type == 'longtext' %}
+    <div class="mt-3">
+      <div class="text-xs uppercase tracking-wide text-ink-500 mb-1">{{ b.label }}</div>
+      <div class="bg-ink-950 border border-ink-800 rounded-lg p-3 text-ink-200 whitespace-pre-wrap text-[13px] leading-relaxed">{{ b.value }}</div>
+    </div>
+  {% elif b.type == 'json' %}
+    <div class="mt-3">
+      <div class="text-xs uppercase tracking-wide text-ink-500 mb-1">{{ b.label }}</div>
+      <pre class="bg-ink-950 border border-ink-800 rounded-lg p-3 text-[12px] text-ink-200 overflow-x-auto whitespace-pre-wrap font-mono">{{ b.value | tojson(indent=2) }}</pre>
+    </div>
+  {% elif b.type == 'markdown' %}
+    <div class="mt-3">
+      <div class="text-xs uppercase tracking-wide text-ink-500 mb-1">{{ b.label }}</div>
+      <div class="bg-ink-950 border border-ink-800 rounded-lg p-4 text-ink-200 prose prose-invert prose-sm max-w-none">
+        {{ md_to_html(b.value) | safe }}
+      </div>
+    </div>
+  {% elif b.type == 'prompt' %}
+    <details class="mt-3 group" open>
+      <summary class="cursor-pointer select-none flex items-center gap-2 py-2 px-3 bg-ink-900 hover:bg-ink-800 rounded-lg text-sm">
+        <span class="text-ink-400 group-open:rotate-90 transition inline-block w-3">▶</span>
+        <span class="text-emerald-400 font-mono text-xs uppercase tracking-wider">prompt</span>
+        <span class="text-ink-200">{{ b.label }}</span>
+        <span class="ml-auto text-xs text-ink-500">{{ (b.value | length) }} chars</span>
+      </summary>
+      <pre class="mt-1 bg-black border border-ink-800 rounded-lg p-4 text-[12px] text-ink-300 overflow-x-auto whitespace-pre-wrap font-mono leading-relaxed">{{ b.value }}</pre>
+    </details>
+  {% elif b.type == 'samples' %}
+    <div class="mt-3">
+      <div class="text-xs uppercase tracking-wide text-ink-500 mb-1">{{ b.label }}</div>
+      <div class="space-y-2">
+        {% for it in b['items'] %}
+          <div class="bg-ink-950 border border-ink-800 rounded-lg p-3 text-sm">
+            <div class="flex items-center gap-2 mb-1 text-xs">
+              {% if it.platform %}<span class="px-1.5 py-0.5 rounded bg-ink-900 text-ink-400 border border-ink-800">{{ it.platform }}</span>{% endif %}
+              {% if it.source_id %}<span class="text-ink-500 font-mono">{{ it.source_id }}</span>{% endif %}
+              {% if it.score %}<span class="text-ink-500">score {{ it.score }}</span>{% endif %}
+              {% if it.source %}<span class="text-ink-500">{{ it.source }}</span>{% endif %}
+              {% if it.type %}<span class="text-ink-500">{{ it.type }}</span>{% endif %}
+            </div>
+            <div class="text-ink-200 whitespace-pre-wrap text-[13px] leading-relaxed">{{ it.body }}</div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  {% elif b.type == 'exemplars' %}
+    <div class="mt-3">
+      <div class="text-xs uppercase tracking-wide text-ink-500 mb-1">{{ b.label }}</div>
+      <div class="space-y-2">
+        {% for it in b['items'] %}
+          <div class="bg-ink-950 border border-ink-800 rounded-lg p-3 text-sm">
+            <div class="flex items-center gap-2 mb-1 text-xs">
+              <span class="text-emerald-400 font-mono">@{{ it.author }}</span>
+              <span class="px-1.5 py-0.5 rounded
+                {% if it.band == 'viral' %}bg-purple-900/50 text-purple-300 border border-purple-800
+                {% elif it.band == 'strong' %}bg-blue-900/50 text-blue-300 border border-blue-800
+                {% elif it.band == 'mid' %}bg-ink-900 text-ink-400 border border-ink-800
+                {% else %}bg-ink-900 text-ink-500 border border-ink-800{% endif %}">
+                {{ it.band }}
+              </span>
+              <span class="text-ink-500">❤️ {{ it.favorites }}</span>
+              <span class="text-ink-500">{{ it.len }}c</span>
+              {% if it.is_reply %}<span class="text-ink-500">↩ reply</span>{% endif %}
+            </div>
+            <div class="text-ink-200 whitespace-pre-wrap text-[13px] leading-relaxed">{{ it.body }}</div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  {% elif b.type == 'dist' %}
+    {% set vals = [] %}
+    {% for k, v in b['items'] %}{% set _ = vals.append(v) %}{% endfor %}
+    {% set max_v = (vals | max) if vals else 1 %}
+    <div class="mt-3">
+      <div class="text-xs uppercase tracking-wide text-ink-500 mb-1">{{ b.label }}</div>
+      <div class="space-y-1">
+        {% for k, v in b['items'] %}
+          <div class="flex items-center gap-2 text-sm">
+            <div class="w-44 text-ink-300 font-mono text-xs truncate">{{ k }}</div>
+            <div class="flex-1 bg-ink-900 rounded h-3 overflow-hidden">
+              <div class="bg-emerald-700 h-3" style="width: {{ ((v / max_v) * 100) | round(1) }}%"></div>
+            </div>
+            <div class="w-12 text-right text-ink-400 text-xs">{{ "%.2f"|format(v) if v is float else v }}</div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  {% endif %}
+{% endmacro %}
+
+{% block content %}
+{# Hero — the post + key facts + product explainer #}
+<header class="border-b border-ink-800 px-5 py-5 sticky top-0 bg-black/80 backdrop-blur z-10">
+  <div class="flex items-center gap-3 text-sm mb-3">
+    <a href="/post/{{ trace.post.post_id }}" class="text-ink-400 hover:text-white">← back to post</a>
+    <span class="text-ink-700">·</span>
+    <span class="text-ink-500 font-mono text-xs">{{ trace.post.post_id[:16] }}</span>
+    <span class="ml-auto text-xs px-2 py-0.5 rounded-full
+      {% if trace.post.item_type == 'post' %}bg-blue-900/50 text-blue-300 border border-blue-800
+      {% elif trace.post.item_type == 'quote' %}bg-emerald-900/50 text-emerald-300 border border-emerald-800
+      {% else %}bg-ink-900 text-ink-400 border border-ink-800{% endif %}">
+      {{ trace.post.item_type }}
+    </span>
+    {% if trace.post.metrics.genre %}
+      <span class="text-xs px-2 py-0.5 rounded-full bg-ink-900 text-ink-400 border border-ink-800">
+        {{ trace.post.metrics.genre|replace('_', ' ') }}
+      </span>
+    {% endif %}
+    <span class="text-xs px-2 py-0.5 rounded-full
+      {% if trace.post.voice_check == 'match' %}bg-emerald-900/50 text-emerald-300 border border-emerald-800
+      {% else %}bg-rose-900/50 text-rose-300 border border-rose-800{% endif %}">
+      voice: {{ trace.post.voice_check or '?' }}
+    </span>
+  </div>
+
+  <h1 class="text-2xl font-bold text-white">Full traceback</h1>
+  <p class="text-sm text-ink-400">
+    Persona <a href="/p/{{ trace.post.persona.persona_id }}" class="text-emerald-400 hover:underline">«{{ trace.post.persona.title }}»</a>
+    posted on {{ trace.post.sim_date }}.
+  </p>
+</header>
+
+{# Intro — what is this product, what will this trace show #}
+<section class="px-5 py-5 border-b border-ink-800 space-y-4">
+  <div class="bg-ink-950 border border-ink-800 rounded-xl p-4">
+    <div class="text-xs uppercase tracking-wider text-emerald-400 mb-2">The post we're tracing</div>
+    <div class="text-ink-100 whitespace-pre-wrap text-[15px] leading-relaxed">{{ trace.post.body }}</div>
+  </div>
+  <div class="bg-ink-950 border border-ink-800 rounded-xl p-4">
+    <div class="text-xs uppercase tracking-wider text-ink-500 mb-2">What is this product?</div>
+    <div class="text-ink-300 text-sm whitespace-pre-wrap leading-relaxed">{{ trace.intro.product_explainer }}</div>
+  </div>
+  <div class="bg-ink-950 border border-ink-800 rounded-xl p-4">
+    <div class="text-xs uppercase tracking-wider text-ink-500 mb-2">What this page shows</div>
+    <div class="text-ink-300 text-sm whitespace-pre-wrap leading-relaxed">{{ trace.intro.trace_explainer }}</div>
+  </div>
+</section>
+
+{# Stages #}
+{% for section in trace.sections %}
+  <section id="{{ section.id }}" class="border-b border-ink-800 px-5 py-6">
+    <div class="flex items-center gap-3 mb-2">
+      <span class="text-xs px-2 py-1 rounded bg-emerald-900/40 text-emerald-300 border border-emerald-800/60 font-mono uppercase">
+        {{ section.id.split('-')[0] }}
+      </span>
+      <h2 class="text-xl font-bold text-white">{{ section.label.split(' — ', 1)[1] if ' — ' in section.label else section.label }}</h2>
+    </div>
+    <p class="text-ink-400 text-sm leading-relaxed mb-5">{{ section.explainer }}</p>
+
+    {% for stage in section.stages %}
+      <div id="{{ stage.id }}" class="mt-6 mb-2 bg-ink-950/50 border border-ink-800 rounded-2xl p-5">
+        <h3 class="text-base font-semibold text-emerald-300 mb-1">{{ stage.title }}</h3>
+        {% if stage.explainer %}
+          <p class="text-ink-400 text-[13px] leading-relaxed mb-3">{{ stage.explainer }}</p>
+        {% endif %}
+        {% for b in stage.blocks %}
+          {{ render_block(b) }}
+        {% endfor %}
+      </div>
+    {% endfor %}
+  </section>
+{% endfor %}
+
+<section class="px-5 py-12 text-center text-ink-500 text-sm">
+  End of trace · <a href="/" class="text-emerald-400 hover:underline">back to home feed</a>
+</section>
+{% endblock %}
+
+{# Replace the right-rail with a sticky stage table-of-contents #}
+{% block right_rail %}
+<div class="sticky top-3 bg-ink-950 border border-ink-800 rounded-2xl p-4 text-sm">
+  <h2 class="font-bold text-white mb-2">Stages</h2>
+  <ul class="space-y-1">
+    {% for section in trace.sections %}
+      <li><a href="#{{ section.id }}" class="text-emerald-300 hover:underline font-medium">{{ section.label.split(' — ', 1)[1] if ' — ' in section.label else section.label }}</a>
+        {% if section.stages|length > 1 %}
+          <ul class="ml-3 mt-1 space-y-0.5 text-ink-400 text-xs">
+            {% for stage in section.stages %}
+              <li><a href="#{{ stage.id }}" class="hover:text-white">{{ stage.title }}</a></li>
+            {% endfor %}
+          </ul>
+        {% endif %}
+      </li>
+    {% endfor %}
+  </ul>
+</div>
+{% endblock %}

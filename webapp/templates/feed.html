@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}{{ persona.handle }}'s feed — ai-social{% endblock %}
+
+{% block content %}
+<div class="sticky top-0 z-10 backdrop-blur bg-black/80 border-b border-ink-800 px-4 py-3">
+  <div class="flex items-center gap-3">
+    <a href="/p/{{ persona.persona_id }}" class="hover:bg-ink-900 rounded-full px-2 py-1">←</a>
+    <div>
+      <div class="font-bold">@{{ persona.handle }}'s daily stream</div>
+      <div class="text-xs text-ink-500">What this persona consumed on {{ date or 'today' }} · {{ items|length }} items</div>
+    </div>
+  </div>
+</div>
+
+<div class="px-4 py-3 text-sm text-ink-500 border-b border-ink-800 bg-ink-950">
+  These items came from the world-context store, filtered to this persona's subscribed sources,
+  scored by recency × topic affinity × engagement, and capped for diversity. The engagement loop
+  reads this and decides which items pass triage / merit a reply / pass the friction prompt.
+</div>
+
+{% if items %}
+{% for it in items %}
+<article class="border-b border-ink-800 px-4 py-3 hover:bg-ink-950">
+  <div class="flex items-start gap-3">
+    <div class="shrink-0 w-10 h-10 rounded-full bg-ink-800 flex items-center justify-center text-ink-400 text-xs font-mono">
+      {{ loop.index }}
+    </div>
+    <div class="flex-1 min-w-0">
+      <div class="flex items-center gap-2 text-xs text-ink-500 flex-wrap">
+        <span class="text-ink-400">{{ it.source_id }}</span>
+        {% if it.author_handle %}
+          <span>· @{{ it.author_handle }}</span>
+        {% endif %}
+        <span>· {{ it.item_type }}</span>
+        <span class="ml-auto">{{ format_relative(it.published_at) }}</span>
+      </div>
+      {% if it.title %}
+        <div class="font-medium text-ink-200 mt-1">{{ it.title }}</div>
+      {% endif %}
+      {% if it.body_snippet %}
+        <div class="text-ink-400 text-sm mt-1 line-clamp-3">{{ it.body_snippet }}</div>
+      {% endif %}
+      <div class="flex items-center gap-3 mt-2 text-xs text-ink-500">
+        <span title="overall score">score: {{ '%.3f' % it.score }}</span>
+        {% if it.score_components %}
+          <span class="text-blue-400/70">sub: {{ '%.2f' % it.score_components.subscription }}</span>
+          <span class="text-emerald-400/70">rec: {{ '%.2f' % it.score_components.recency }}</span>
+          <span class="text-purple-400/70">topic: {{ '%.2f' % it.score_components.topic }}</span>
+          {% if it.score_components.similarity is defined %}
+            <span class="text-pink-400/70">sim: {{ '%.2f' % it.score_components.similarity }}</span>
+          {% endif %}
+          {% if it.score_components.engagement is defined %}
+            <span class="text-amber-400/70">eng: {{ '%.2f' % it.score_components.engagement }}</span>
+          {% endif %}
+        {% endif %}
+        {% if it.url %}
+          <a href="{{ it.url }}" target="_blank" rel="noopener" class="ml-auto text-blue-400/70 hover:text-blue-400">↗ source</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</article>
+{% endfor %}
+{% else %}
+<div class="px-4 py-12 text-center text-ink-500">No stream items found for this date.</div>
+{% endif %}
+{% endblock %}

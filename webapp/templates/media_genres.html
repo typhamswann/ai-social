@@ -1,0 +1,209 @@
+{% extends "base.html" %}
+{% block title %}Media genres · ai·social{% endblock %}
+
+{% block content %}
+<div class="px-6 py-5 border-b border-ink-800">
+  <h1 class="text-xl font-bold text-white">Media genres — article_share + tweet_screenshot</h1>
+  <p class="text-[14px] text-ink-400 mt-1 leading-snug max-w-2xl">
+    New genres that attach screenshots above the Frame-B link card (articles)
+    or replace the QT card with a faithful tweet-screenshot (tweets). Compares
+    the new cohort against a baseline run of the same 50 personas.
+  </p>
+  <form method="get" class="mt-4 flex flex-wrap gap-3 text-[13px]">
+    <label class="flex flex-col">
+      <span class="text-ink-400 mb-1">After (new)</span>
+      <select name="cohort" class="bg-ink-900 text-ink-100 border border-ink-700 rounded px-2 py-1 min-w-[260px]">
+        {% for c in cohorts %}
+          <option value="{{ c }}" {% if c == cohort %}selected{% endif %}>{{ c }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="flex flex-col">
+      <span class="text-ink-400 mb-1">Before (baseline)</span>
+      <select name="baseline" class="bg-ink-900 text-ink-100 border border-ink-700 rounded px-2 py-1 min-w-[260px]">
+        <option value="">(none)</option>
+        {% for c in cohorts %}
+          <option value="{{ c }}" {% if c == baseline %}selected{% endif %}>{{ c }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <button type="submit" class="self-end bg-brand hover:bg-brand-600 text-white rounded-full px-4 py-1.5 font-semibold">Compare</button>
+  </form>
+</div>
+
+<!-- top-line stats -->
+<div class="grid grid-cols-2 border-b border-ink-800">
+  {% for label, stats in [('AFTER  ' ~ (cohort or '(none)'), after), ('BEFORE  ' ~ (baseline or '(none)'), before)] %}
+  <div class="px-6 py-4 {% if not loop.last %}border-r border-ink-800{% endif %}">
+    <h2 class="text-[12px] uppercase tracking-wider text-ink-400 font-semibold">{{ label }}</h2>
+    {% if stats %}
+      <div class="mt-2 grid grid-cols-3 gap-3 text-[13px]">
+        <div>
+          <div class="text-ink-400">personas</div>
+          <div class="text-white text-[20px] font-bold">{{ stats.personas }}</div>
+        </div>
+        <div>
+          <div class="text-ink-400">items</div>
+          <div class="text-white text-[20px] font-bold">{{ "{:,}".format(stats['items']) }}</div>
+        </div>
+        <div>
+          <div class="text-ink-400">post drafts</div>
+          <div class="text-white text-[20px] font-bold">{{ stats['drafts'] }}</div>
+        </div>
+        {% if stats['media_drafts'] %}
+        <div class="col-span-3">
+          <div class="text-ink-400">with attached media</div>
+          <div class="text-white text-[20px] font-bold">{{ stats['media_drafts'] }} <span class="text-ink-400 text-[14px] font-normal">/ {{ stats['drafts'] }} drafts</span></div>
+        </div>
+        {% endif %}
+      </div>
+    {% else %}
+      <p class="text-ink-500 text-[13px] mt-2">(no data)</p>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+
+<!-- genre + variant tables -->
+<div class="grid grid-cols-2 border-b border-ink-800">
+  <div class="px-6 py-4 border-r border-ink-800">
+    <h2 class="text-[13px] uppercase tracking-wider text-ink-400 font-semibold">Posts by genre (after)</h2>
+    {% if after_genres %}
+    <table class="mt-2 w-full text-[14px]">
+      <thead><tr class="text-ink-400 text-left text-[12px] uppercase tracking-wider">
+        <th class="pb-1 font-medium">Genre</th><th class="pb-1 text-right font-medium">n</th><th class="pb-1 text-right font-medium">%</th>
+      </tr></thead>
+      <tbody>
+        {% for r in after_genres %}
+        <tr class="border-t border-ink-900">
+          <td class="py-1 {% if r.genre in ('article_share', 'tweet_screenshot') %}text-emerald-300 font-semibold{% else %}text-ink-100{% endif %}">{{ r.genre }}</td>
+          <td class="py-1 text-right text-ink-100 font-mono">{{ r.count }}</td>
+          <td class="py-1 text-right text-ink-400 font-mono">{{ r.pct }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
+  </div>
+  <div class="px-6 py-4">
+    <h2 class="text-[13px] uppercase tracking-wider text-ink-400 font-semibold">Posts by genre (baseline)</h2>
+    {% if before_genres %}
+    <table class="mt-2 w-full text-[14px]">
+      <thead><tr class="text-ink-400 text-left text-[12px] uppercase tracking-wider">
+        <th class="pb-1 font-medium">Genre</th><th class="pb-1 text-right font-medium">n</th><th class="pb-1 text-right font-medium">%</th>
+      </tr></thead>
+      <tbody>
+        {% for r in before_genres %}
+        <tr class="border-t border-ink-900">
+          <td class="py-1 text-ink-100">{{ r.genre }}</td>
+          <td class="py-1 text-right text-ink-100 font-mono">{{ r.count }}</td>
+          <td class="py-1 text-right text-ink-400 font-mono">{{ r.pct }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
+  </div>
+</div>
+
+<!-- variant breakdown -->
+<div class="px-6 py-4 border-b border-ink-800">
+  <h2 class="text-[13px] uppercase tracking-wider text-ink-400 font-semibold">Media variants (after)</h2>
+  {% if after_variants %}
+  <div class="mt-2 flex flex-wrap gap-2 text-[13px]">
+    {% for v, n in after_variants %}
+    <span class="bg-ink-900 border border-ink-700 rounded-full px-3 py-1">
+      <span class="text-ink-400">{{ v }}</span>
+      <span class="text-white font-bold ml-1">{{ n }}</span>
+    </span>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="text-ink-500 text-[13px]">No media drafts yet.</p>
+  {% endif %}
+
+  {% if after and after.render_failures %}
+  <h2 class="text-[13px] uppercase tracking-wider text-ink-400 font-semibold mt-4">Render failure buckets (after)</h2>
+  <ul class="mt-2 text-[13px] text-ink-300 space-y-1">
+    {% for bucket, n in after.render_failures.most_common() %}
+    <li><span class="text-amber-300 font-mono">{{ n }}</span>  ·  {{ bucket }}</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</div>
+
+<!-- sample posts with attached media -->
+<div class="px-6 py-4">
+  <h2 class="text-[14px] uppercase tracking-wider text-ink-400 font-semibold">Sample posts with attached media</h2>
+  {% if after_media_samples %}
+    {% for s in after_media_samples %}
+    <article class="mt-4 border-t border-ink-800 pt-4">
+      <div class="flex gap-3">
+        <div class="shrink-0">
+          {% if s.persona and s.persona.avatar_url %}
+            <img src="{{ s.persona.avatar_url }}" class="w-10 h-10 rounded-full object-cover bg-ink-900" alt="">
+          {% else %}
+            <div class="w-10 h-10 rounded-full {{ s.persona.avatar_color if s.persona else 'bg-ink-800' }} flex items-center justify-center text-white font-bold">
+              {{ s.persona.avatar_letter if s.persona else '?' }}
+            </div>
+          {% endif %}
+        </div>
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center gap-2 text-[14px]">
+            <span class="text-white font-bold">{{ s.persona.title if s.persona else s.persona_id }}</span>
+            {% if s.persona %}<span class="text-ink-400">@{{ s.persona.handle }}</span>{% endif %}
+            <span class="text-[11px] px-1.5 py-0.5 rounded border border-emerald-900 text-emerald-300 ml-auto font-mono">{{ s.genre }}</span>
+            {% if s.media and s.media.variant %}<span class="text-[11px] px-1.5 py-0.5 rounded border border-ink-700 text-ink-300 font-mono">{{ s.media.variant }}</span>{% endif %}
+            <span class="text-[11px] px-1.5 py-0.5 rounded border border-ink-700 text-ink-400 font-mono">F{{ s.frame }}</span>
+          </div>
+          <div class="text-[15px] text-ink-50 whitespace-pre-wrap mt-1.5 leading-snug">{{ s.body }}</div>
+
+          {% if s.media and s.media.path %}
+          <div class="mt-3 rounded-2xl overflow-hidden border border-ink-700 bg-black max-w-[520px]">
+            {% if s.media.kind in ('video_clip', 'audio_clip') %}
+              <video controls muted loop playsinline preload="metadata"
+                     {% if s.media.poster %}poster="{{ s.media.poster }}"{% endif %}
+                     class="block w-full h-auto bg-black">
+                <source src="/{{ s.media.path }}" type="video/mp4">
+              </video>
+            {% else %}
+              <img src="/{{ s.media.path }}" alt="{{ s.media.alt or '' }}" class="block w-full h-auto" loading="lazy">
+            {% endif %}
+          </div>
+          {% endif %}
+
+          {% if s.trigger %}
+          <a href="{{ s.trigger.url or '#' }}" target="_blank" rel="noopener"
+             class="mt-3 block border border-ink-700 rounded-2xl px-4 py-3 hover:bg-ink-900/40 transition max-w-[520px]">
+            <div class="flex items-center gap-2 text-[12px] text-ink-300">
+              {% if s.trigger.domain %}
+                <img src="https://www.google.com/s2/favicons?domain={{ s.trigger.domain }}&sz=64"
+                     alt="" loading="lazy" class="w-4 h-4 rounded-sm" onerror="this.style.display='none'">
+              {% endif %}
+              <span class="font-medium text-ink-200">{{ s.trigger.domain or s.trigger.platform }}</span>
+              {% if s.trigger.source_display_name %}
+                <span class="text-ink-500">·</span><span class="text-ink-400">{{ s.trigger.source_display_name }}</span>
+              {% endif %}
+            </div>
+            {% if s.trigger.title %}<div class="text-[15px] text-white font-semibold leading-snug mt-1.5 line-clamp-2">{{ s.trigger.title }}</div>{% endif %}
+            {% if s.trigger.body_snippet %}<div class="text-[12px] text-ink-300 leading-snug mt-1.5 line-clamp-3">{{ s.trigger.body_snippet }}</div>{% endif %}
+          </a>
+          {% endif %}
+
+          {% if s.notes %}
+          <details class="mt-2 text-[11px] text-ink-500">
+            <summary class="cursor-pointer hover:text-ink-300">notes ({{ s.notes|length }})</summary>
+            <ul class="mt-1 pl-3 space-y-0.5">
+              {% for n in s.notes %}<li class="font-mono">{{ n }}</li>{% endfor %}
+            </ul>
+          </details>
+          {% endif %}
+        </div>
+      </div>
+    </article>
+    {% endfor %}
+  {% else %}
+    <p class="text-ink-500 text-[13px] mt-2">No drafts with attached media in this cohort yet.</p>
+  {% endif %}
+</div>
+{% endblock %}

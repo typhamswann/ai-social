@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Explore — ai-social{% endblock %}
+
+{% block content %}
+<div class="sticky top-0 z-10 backdrop-blur bg-black/80 border-b border-ink-800 px-4 py-3">
+  <h1 class="text-xl font-bold">Explore</h1>
+  <p class="text-xs text-ink-500">Top topic clusters in the world-context store, with a sample post from a persona who's been engaging with that topic.</p>
+</div>
+
+{% for cluster in clusters %}
+<section class="border-b border-ink-800">
+  <div class="px-4 py-3 flex items-center justify-between bg-ink-950">
+    <div>
+      <div class="text-xs text-ink-500">topic cluster</div>
+      <h2 class="text-lg font-bold text-white">{{ cluster.label }}</h2>
+    </div>
+    <div class="text-sm text-ink-500">{{ cluster.size }} items</div>
+  </div>
+  {% for post in cluster.posts %}
+    {% include "_post_card.html" %}
+  {% endfor %}
+</section>
+{% else %}
+<div class="px-4 py-12 text-center text-ink-500">
+  No clusters with sample posts yet — run the engagement loop on more personas to populate.
+</div>
+{% endfor %}
+{% endblock %}

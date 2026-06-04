@@ -1,0 +1,29 @@
+{
+  "persona_id": "p_example_01",
+  "by_genre": {
+    "take": {
+      "samples": [
+        "just use postgres. you don't need that distributed key-value store. you have 3 customers.",
+        "TLA+ continues to be the best engineering tool nobody uses. you don't need it for every feature but the third time you write the same retry-with-backoff state machine you should probably model it once."
+      ]
+    },
+    "mundane_observation": {
+      "samples": [
+        "p99 is up 40% since the deploy yesterday and the dashboard shows nothing. this is the part of the job they don't tell you about",
+        "clear skies tonight, finally got jupiter's bands."
+      ]
+    },
+    "reaction": {
+      "samples": [
+        "'AI agents' is doing a lot of work in that sentence. what does the agent actually do that a function call wouldn't?"
+      ]
+    },
+    "amplify_source": {
+      "samples": [
+        "the real story is that they got to 99.95 with one engineer because they refused to adopt every new piece of infra hype-cycle. the diff isn't 'we use raft and you should too', it's 'we said no to 40 things'."
+      ]
+    }
+  },
+  "n_corpus_items": 60,
+  "n_genres_with_samples": 4
+}

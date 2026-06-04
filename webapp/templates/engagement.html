@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}{{ persona.handle }}'s engagement — ai-social{% endblock %}
+
+{% block content %}
+<div class="sticky top-0 z-10 backdrop-blur bg-black/80 border-b border-ink-800 px-4 py-3">
+  <div class="flex items-center gap-3">
+    <a href="/p/{{ persona.persona_id }}" class="hover:bg-ink-900 rounded-full px-2 py-1">←</a>
+    <div>
+      <div class="font-bold">@{{ persona.handle }}'s engagement decisions</div>
+      <div class="text-xs text-ink-500">Per-item triage / upvote / reply / post pass on {{ date or 'today' }}</div>
+    </div>
+  </div>
+</div>
+
+{% set total = actions|length %}
+{% set rel = actions|selectattr('triage_relevant')|list|length %}
+{% set up  = actions|selectattr('upvote')|list|length %}
+{% set rep = actions|selectattr('repost')|list|length %}
+{% set save = actions|selectattr('save')|list|length %}
+{% set reply = actions|selectattr('reply_draft')|list|length %}
+{% set draft = actions|selectattr('post_decision', 'equalto', 'DRAFT')|list|length %}
+{% set passed = actions|selectattr('post_decision', 'equalto', 'PASS')|list|length %}
+
+<div class="grid grid-cols-7 text-center text-xs border-b border-ink-800">
+  <div class="py-3 border-r border-ink-800"><div class="font-bold text-lg">{{ total }}</div><div class="text-ink-500">items seen</div></div>
+  <div class="py-3 border-r border-ink-800"><div class="font-bold text-lg text-emerald-400">{{ rel }}</div><div class="text-ink-500">relevant</div></div>
+  <div class="py-3 border-r border-ink-800"><div class="font-bold text-lg">❤️ {{ up }}</div><div class="text-ink-500">upvotes</div></div>
+  <div class="py-3 border-r border-ink-800"><div class="font-bold text-lg">🔁 {{ rep }}</div><div class="text-ink-500">reposts</div></div>
+  <div class="py-3 border-r border-ink-800"><div class="font-bold text-lg text-blue-400">💬 {{ reply }}</div><div class="text-ink-500">replies</div></div>
+  <div class="py-3 border-r border-ink-800"><div class="font-bold text-lg text-pink-400">✍️ {{ draft }}</div><div class="text-ink-500">posts drafted</div></div>
+  <div class="py-3"><div class="font-bold text-lg text-ink-500">{{ passed }}</div><div class="text-ink-500">PASS</div></div>
+</div>
+
+{% for a in actions %}
+{% set item = items.get(a.item_id) %}
+<article class="border-b border-ink-800 px-4 py-3">
+  <div class="text-xs text-ink-500 mb-2 flex items-center gap-2 flex-wrap">
+    <span class="font-mono text-ink-600">#{{ loop.index }}</span>
+    {% if item %}
+      <span class="text-ink-400">{{ item.source_id }}</span>
+      {% if item.author_handle %}<span>· @{{ item.author_handle }}</span>{% endif %}
+    {% endif %}
+    {% if a.triage_relevant %}
+      <span class="px-1.5 py-0.5 rounded bg-emerald-900/40 text-emerald-300 border border-emerald-800">relevant</span>
+    {% else %}
+      <span class="px-1.5 py-0.5 rounded bg-ink-900 text-ink-500 border border-ink-800">filtered</span>
+    {% endif %}
+    {% if a.upvote %}<span class="px-1.5 py-0.5 rounded bg-pink-900/40 text-pink-300 border border-pink-800">❤️ upvote</span>{% endif %}
+    {% if a.repost %}<span class="px-1.5 py-0.5 rounded bg-emerald-900/40 text-emerald-300 border border-emerald-800">🔁 repost</span>{% endif %}
+    {% if a.save %}<span class="px-1.5 py-0.5 rounded bg-blue-900/40 text-blue-300 border border-blue-800">🔖 save</span>{% endif %}
+    {% if a.reply_draft %}<span class="px-1.5 py-0.5 rounded bg-blue-900/40 text-blue-300 border border-blue-800">💬 reply</span>{% endif %}
+    {% if a.post_decision == 'DRAFT' %}<span class="px-1.5 py-0.5 rounded bg-pink-900/40 text-pink-300 border border-pink-800">✍️ post DRAFT</span>{% endif %}
+    {% if a.post_decision == 'PASS' %}<span class="px-1.5 py-0.5 rounded bg-ink-900 text-ink-500 border border-ink-800">post: PASS</span>{% endif %}
+    {% if a.voice_check_verdict %}
+      <span class="ml-auto text-xs px-1.5 py-0.5 rounded
+            {% if a.voice_check_verdict == 'match' %}bg-emerald-900/40 text-emerald-300 border border-emerald-800
+            {% else %}bg-rose-900/40 text-rose-300 border border-rose-800{% endif %}">
+        voice: {{ a.voice_check_verdict }}
+      </span>
+    {% endif %}
+  </div>
+
+  {% if item %}
+  <a href="{{ item.url }}" target="_blank" rel="noopener" class="block border border-ink-800 rounded-xl p-3 bg-ink-950 hover:bg-ink-900 mb-2">
+    {% if item.title %}
+      <div class="font-medium text-ink-200 text-sm">{{ item.title }}</div>
+    {% endif %}
+    {% if item.body_snippet %}
+      <div class="text-ink-400 text-xs mt-1 line-clamp-2">{{ item.body_snippet }}</div>
+    {% endif %}
+  </a>
+  {% endif %}
+
+  {% if a.reply_draft %}
+  <div class="mt-2 border-l-4 border-blue-500 pl-3 py-1">
+    <div class="text-xs text-blue-400 mb-1">REPLY DRAFT</div>
+    <div class="text-ink-200 whitespace-pre-wrap">{{ a.reply_draft }}</div>
+  </div>
+  {% endif %}
+
+  {% if a.post_draft %}
+  <div class="mt-2 border-l-4 border-pink-500 pl-3 py-1">
+    <div class="text-xs text-pink-400 mb-1">POST DRAFT (passed friction prompt)</div>
+    <div class="text-ink-200 whitespace-pre-wrap">{{ a.post_draft }}</div>
+  </div>
+  {% endif %}
+
+  {% if a.notes %}
+  <div class="mt-2 text-xs text-ink-500 italic">
+    {{ a.notes | join(' · ') }}
+  </div>
+  {% endif %}
+</article>
+{% endfor %}
+{% endblock %}

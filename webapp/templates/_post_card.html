@@ -1,0 +1,378 @@
+{# Reusable post card. Expects `post` with:
+   post_id, persona, sim_date, item_type, body, metrics, parent_item, published_at
+
+   Optional thread-connector flags (set by /post/{id} thread view):
+     connect_above  — draw vertical line from card top down to avatar
+     connect_below  — draw vertical line from below avatar to card bottom
+   These are picked up via the include's `with` context (Jinja); on the
+   timeline they're absent and the card renders standalone.
+#}
+{% set _connect_above = connect_above | default(false) %}
+{% set _connect_below = connect_below | default(false) %}
+<article class="relative px-4 py-3 hover:bg-ink-950 transition cursor-default
+  {% if not _connect_below %}border-b border-ink-800{% endif %}">
+  {% if _connect_above %}
+    <div class="absolute left-[34px] top-0 w-0.5 h-3 bg-ink-700"></div>
+  {% endif %}
+  <div class="flex gap-3">
+    <div class="shrink-0 flex flex-col items-center">
+      <a href="/p/{{ post.persona.persona_id }}">
+        {% if post.persona.avatar_url %}
+          <img src="{{ post.persona.avatar_url }}" class="w-10 h-10 rounded-full object-cover bg-ink-900" alt="">
+        {% else %}
+          <div class="w-10 h-10 rounded-full {{ post.persona.avatar_color }} flex items-center justify-center text-white font-bold">
+            {{ post.persona.avatar_letter }}
+          </div>
+        {% endif %}
+      </a>
+      {% if _connect_below %}
+        <div class="w-0.5 flex-1 bg-ink-700 mt-1"></div>
+      {% endif %}
+    </div>
+    <div class="flex-1 min-w-0">
+      <div class="flex items-center gap-1.5 text-[15px] leading-tight">
+        <a href="/p/{{ post.persona.persona_id }}" class="font-bold text-white hover:underline truncate">{{ post.persona.title }}</a>
+        {% if post.persona.verified %}
+          <svg viewBox="0 0 24 24" class="w-[16px] h-[16px] shrink-0 text-brand" fill="currentColor"><path d="M22.5 12.5c0-1.58-.875-2.95-2.148-3.6.154-.435.238-.905.238-1.4 0-2.21-1.71-3.998-3.818-3.998-.47 0-.92.084-1.336.25C14.818 2.415 13.51 1.5 12 1.5s-2.816.917-3.437 2.25c-.415-.165-.866-.25-1.336-.25-2.11 0-3.818 1.79-3.818 4 0 .494.083.964.237 1.4-1.272.65-2.147 2.018-2.147 3.6 0 1.495.782 2.798 1.942 3.486-.02.17-.032.34-.032.514 0 2.21 1.708 4 3.818 4 .47 0 .92-.086 1.335-.25.62 1.334 1.926 2.25 3.437 2.25 1.512 0 2.818-.916 3.437-2.25.415.163.865.248 1.336.248 2.11 0 3.818-1.79 3.818-4 0-.174-.012-.344-.033-.513 1.158-.687 1.943-1.99 1.943-3.484zm-6.616-3.334-4.334 6.5c-.145.217-.382.334-.625.334-.143 0-.288-.04-.416-.126l-.115-.094-2.415-2.415c-.293-.293-.293-.768 0-1.06s.768-.294 1.06 0l1.77 1.767 3.825-5.74c.23-.345.696-.436 1.04-.207.346.23.44.696.21 1.04z"/></svg>
+        {% endif %}
+        <span class="text-ink-400 truncate">@{{ post.persona.handle }}</span>
+        <span class="text-ink-400">·</span>
+        <span class="text-ink-400 hover:underline">{{ format_relative(post.published_at) }}</span>
+        <span class="ml-auto flex items-center gap-1.5">
+          {% set _is_thread_part = post.metrics.thread_part %}
+          {% set _is_thread_head = post.metrics.genre == 'thread' and post.metrics.thread_position
+                                   and not _is_thread_part %}
+          {% if _is_thread_part and post.metrics.thread_position %}
+            {# Thread continuation: show 2/5 etc. instead of "reply" label #}
+            <span class="text-[11px] px-1.5 py-0.5 rounded text-ink-400 border border-ink-700">{{ post.metrics.thread_position.i }}/{{ post.metrics.thread_position.n }}</span>
+          {% elif _is_thread_head and post.metrics.thread_position %}
+            {# Thread head: show 🧵 N tweets badge so timeline readers know to click in #}
+            <span class="text-[11px] px-1.5 py-0.5 rounded text-emerald-300 border border-emerald-900">🧵 {{ post.metrics.thread_position.n }} tweets</span>
+          {% elif post.item_type == 'quote' %}
+            <span class="text-[11px] px-1.5 py-0.5 rounded text-emerald-300 border border-emerald-900">QT</span>
+          {% elif post.item_type == 'reply' %}
+            <span class="text-[11px] px-1.5 py-0.5 rounded text-ink-400 border border-ink-700">reply</span>
+          {% endif %}
+          {% if post.metrics.genre and not _is_thread_part and not _is_thread_head %}
+            <span class="text-[11px] px-1.5 py-0.5 rounded text-ink-400 border border-ink-700">{{ post.metrics.genre|replace('_',' ') }}</span>
+          {% endif %}
+        </span>
+      </div>
+
+      {# Cross-persona reply — Twitter-style: just a small "Replying to @user"
+         label. The parent itself is shown inline in the thread view (post.html),
+         not as an inline preview here. Suppressed when:
+           - This card is the bottom of a thread (connect_above=true) since the
+             parent is already visible immediately above it
+           - This is a thread continuation (thread_part) — it's a self-reply,
+             showing "Replying to @yourself" is meaningless #}
+      {% if post.item_type == 'reply' and not _connect_above and not _is_thread_part %}
+        {% set reply_to = (post.parent_post.persona.handle if post.parent_post and post.parent_post.persona else
+                           (post.parent_item.author_handle if post.parent_item else None)) %}
+        {% if reply_to %}
+        <div class="text-[13px] text-ink-400 mt-0.5">
+          Replying to <a href="{% if post.parent_post %}/post/{{ post.parent_post.post_id }}{% else %}#{% endif %}" class="text-brand hover:underline">@{{ reply_to }}</a>
+        </div>
+        {% endif %}
+      {% endif %}
+
+      <a href="/post/{{ post.post_id }}" class="block">
+        <div class="text-[15px] text-ink-50 whitespace-pre-wrap leading-snug mt-0.5 break-words">{{ post.body }}</div>
+      </a>
+
+      {# Media block — chart_post / meme_post / clip_share render attached
+         media right under the body text, like Twitter's native image/video
+         attachment area. The metrics.media JSON is set by materialize.py
+         from action.media on the engagement JSONL. Three kinds are supported:
+           image      — single PNG/JPG (chart, meme, scene)
+           video_clip — autoplay-muted MP4 with poster frame (podcast clip)
+           audio_clip — same as video_clip; audio podcast rendered with
+                        cover+waveform+captions is still served as MP4. #}
+      {% if post.metrics.media %}
+        {% set _m = post.metrics.media %}
+        {# Tweet trigger-shots: real users post screenshots of tweets that are
+           SLIGHTLY BIGGER than their own tweet body text — the screenshot
+           takes up the full column width and reads as an attached image,
+           not a nested platform card. To differentiate from native UI we
+           give it a subtle dark border ring so it reads as ATTACHED MEDIA
+           rather than another tweet in the timeline. #}
+        {% set _is_tweet_shot = _m.trigger_screenshot and (_m.variant or '').startswith('TWEET_') %}
+        {# Tweet trigger-shots: align LEFT edge with the persona's body text,
+           fill the FULL body-text column width. The underlying image is
+           rendered at phone-screenshot width (390px) by tweet_card_render so
+           when scaled up to the column width, the tweet's internal text is
+           naturally LARGER than the persona's commentary text. That size
+           differential is what makes the screenshot read as "phone screenshot
+           someone embedded" rather than "another native UI card." #}
+        <div class="mt-3 rounded-2xl overflow-hidden border bg-black
+                    {% if _is_tweet_shot %}border-ink-600 shadow-lg ring-1 ring-ink-700/60{% else %}border-ink-700{% endif %}">
+          {% if _m.kind == 'image' %}
+            <a href="/post/{{ post.post_id }}" class="block">
+              <img src="/{{ _m.path }}" alt="{{ _m.alt or '' }}"
+                   loading="lazy"
+                   class="w-full h-auto max-h-[640px] object-contain bg-black" />
+            </a>
+          {% elif _m.kind == 'video_clip' or _m.kind == 'audio_clip' %}
+            <video controls autoplay muted loop playsinline preload="auto"
+                   {% if _m.poster %}poster="{{ _m.poster }}"{% endif %}
+                   class="w-full h-auto max-h-[540px] bg-black">
+              <source src="/{{ _m.path }}" type="video/mp4" />
+            </video>
+          {% endif %}
+        </div>
+      {% endif %}
+
+      {# Source card for Frame B (link-share) posts. Per-platform layout
+         mirroring how the source would appear in a real Twitter link
+         card / quote-tweet embed.
+
+         Suppression rule (added 2026-05-11 with universal trigger-media):
+         when the post already has a trigger-screenshot attached as media
+         and the trigger is a Twitter item, the embedded-tweet QT card
+         below would be redundant (the screenshot already shows the same
+         tweet). Hide the Twitter branch in that case. For article
+         triggers we keep BOTH the screenshot (above) and the link card
+         (below) — per the "link + image of quote" design. #}
+      {% set _trigger_shot = post.metrics.media and post.metrics.media.kind == 'image'
+                              and post.metrics.media.trigger_screenshot %}
+      {% if post.parent_item and post.item_type == 'post' and post.metrics.frame == 'B' %}
+        {% set pi = post.parent_item %}
+        {% set plat = pi.platform %}
+        {# Suppress the whole Frame-B card when the trigger is a tweet AND we
+           have a tweet-screenshot attached — the screenshot above already
+           IS the citation. For article triggers we keep the link card. #}
+        {% if not (plat == 'twitter' and _trigger_shot) %}
+
+        {% if plat == 'twitter' %}
+          {# Twitter source — render as embedded-tweet style with avatar + bird logo. #}
+          {% set handle = pi.author_handle or pi.source_native_handle %}
+          <a href="{{ pi.url or '#' }}" target="_blank" rel="noopener"
+             class="mt-3 block border border-ink-700 rounded-2xl px-4 py-3 hover:bg-ink-900/40 transition">
+            <div class="flex items-start gap-3">
+              {% if handle %}
+                <img src="https://unavatar.io/twitter/{{ handle }}"
+                     alt="" loading="lazy"
+                     onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'w-12 h-12 rounded-full bg-ink-800 flex items-center justify-center text-ink-400 font-bold text-lg shrink-0',textContent:'@'}))"
+                     class="w-12 h-12 rounded-full object-cover bg-ink-800 shrink-0">
+              {% else %}
+                <div class="w-12 h-12 rounded-full bg-ink-800 shrink-0"></div>
+              {% endif %}
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center gap-1.5 text-[14px] leading-tight">
+                  <span class="font-bold text-white truncate">{{ pi.source_display_name or handle or 'Twitter' }}</span>
+                  {% if handle %}<span class="text-ink-400 truncate">@{{ handle }}</span>{% endif %}
+                  <svg viewBox="0 0 24 24" class="w-[18px] h-[18px] ml-auto shrink-0 text-white" fill="currentColor" aria-label="X / Twitter">
+                    <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+                  </svg>
+                </div>
+                {% if pi.body_snippet %}
+                  <div class="text-[15px] text-ink-100 whitespace-pre-wrap leading-snug mt-1 line-clamp-6 break-words">{{ pi.body_snippet }}</div>
+                {% endif %}
+                {# Native Twitter media (photos / videos / animated_gifs) attached
+                   to the source tweet. The Twitter adapter writes these into
+                   items.metrics.media_attachments as `{kind, url, poster?}`.
+                   Photos render in a 1- or 2-column grid (mirroring the X
+                   layout); videos render with a poster frame so they don't
+                   autoplay until clicked. The whole card is wrapped in a
+                   link to the original tweet, so clicking the media area
+                   passes through to that. #}
+                {% set _media = pi.item_metrics.media_attachments if pi.item_metrics else None %}
+                {% if _media %}
+                  <div class="mt-2 rounded-2xl overflow-hidden border border-ink-700 bg-black
+                              {% if _media|length >= 2 %}grid grid-cols-2 gap-0.5{% endif %}">
+                    {% for mi in _media[:4] %}
+                      {% if mi.kind == 'photo' %}
+                        <img src="{{ mi.url }}" alt="" loading="lazy" referrerpolicy="no-referrer"
+                             onerror="this.style.display='none'"
+                             class="w-full h-auto {% if _media|length >= 2 %}max-h-[260px] object-cover{% else %}max-h-[420px] object-contain{% endif %} bg-black" />
+                      {% elif mi.kind == 'video' or mi.kind == 'animated_gif' %}
+                        <video {% if mi.kind == 'animated_gif' %}autoplay loop muted playsinline{% else %}controls muted playsinline{% endif %} preload="metadata"
+                               {% if mi.poster %}poster="{{ mi.poster }}"{% endif %}
+                               referrerpolicy="no-referrer"
+                               class="w-full h-auto max-h-[420px] bg-black">
+                          <source src="{{ mi.url }}" type="video/mp4" />
+                        </video>
+                      {% endif %}
+                    {% endfor %}
+                  </div>
+                {% endif %}
+                {% if pi.item_metrics %}
+                  {% set m = pi.item_metrics %}
+                  <div class="flex items-center gap-4 text-[12px] text-ink-400 mt-2">
+                    {% if m.replyCount %}<span>{{ '{:,}'.format(m.replyCount) }} replies</span>{% endif %}
+                    {% if m.retweetCount %}<span>{{ '{:,}'.format(m.retweetCount) }} reposts</span>{% endif %}
+                    {% if m.favoriteCount %}<span>{{ '{:,}'.format(m.favoriteCount) }} likes</span>{% endif %}
+                    {% if m.viewCount %}<span>{{ '{:,}'.format(m.viewCount) }} views</span>{% endif %}
+                  </div>
+                {% endif %}
+              </div>
+            </div>
+          </a>
+
+        {% elif plat == 'github' %}
+          {# GitHub repo card — repo name, README description, stars + language. #}
+          <a href="{{ pi.url or '#' }}" target="_blank" rel="noopener"
+             class="mt-3 block border border-ink-700 rounded-2xl px-4 py-3 hover:bg-ink-900/40 transition">
+            <div class="flex items-center gap-2 text-[12px] text-ink-300">
+              <svg viewBox="0 0 24 24" class="w-[18px] h-[18px] text-white" fill="currentColor" aria-label="GitHub">
+                <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.36-3.87-1.36-.52-1.32-1.27-1.67-1.27-1.67-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.02 1.76 2.69 1.25 3.34.95.1-.74.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.18-3.1-.12-.29-.51-1.46.11-3.04 0 0 .96-.31 3.15 1.18a10.97 10.97 0 0 1 5.74 0c2.19-1.49 3.15-1.18 3.15-1.18.62 1.58.23 2.75.11 3.04.74.81 1.18 1.84 1.18 3.1 0 4.42-2.69 5.4-5.25 5.68.41.36.78 1.07.78 2.16v3.2c0 .31.21.67.79.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/>
+              </svg>
+              <span class="font-medium text-ink-200">{{ pi.domain or 'github.com' }}</span>
+              <span class="ml-auto text-ink-500">Repository</span>
+            </div>
+            {% if pi.title %}
+              <div class="text-[16px] text-white font-semibold leading-snug mt-1.5 line-clamp-2">{{ pi.title }}</div>
+            {% endif %}
+            {% if pi.body_snippet %}
+              <div class="text-[13px] text-ink-300 leading-snug mt-1.5 line-clamp-3">{{ pi.body_snippet }}</div>
+            {% endif %}
+            {% set m = pi.item_metrics or {} %}
+            {% if m.stars or m.language %}
+              <div class="flex items-center gap-3 text-[12px] text-ink-400 mt-2">
+                {% if m.stars %}<span>★ {{ '{:,}'.format(m.stars) }}</span>{% endif %}
+                {% if m.language %}<span class="text-ink-500">·</span><span>{{ m.language }}</span>{% endif %}
+                {% if pi.author_handle %}<span class="text-ink-500">·</span><span>by {{ pi.author_handle }}</span>{% endif %}
+              </div>
+            {% endif %}
+          </a>
+
+        {% elif plat == 'podcast' %}
+          {# Podcast episode — show name + episode title + duration. #}
+          {% set m = pi.item_metrics or {} %}
+          <a href="{{ pi.url or '#' }}" target="_blank" rel="noopener"
+             class="mt-3 block border border-ink-700 rounded-2xl px-4 py-3 hover:bg-ink-900/40 transition">
+            <div class="flex items-center gap-2 text-[12px] text-ink-300">
+              <span class="text-base">🎧</span>
+              <span class="font-medium text-ink-200 truncate">{{ pi.source_display_name or pi.domain }}</span>
+              <span class="ml-auto text-ink-500 shrink-0">
+                Podcast{% if m.itunes_duration %}  ·  {{ m.itunes_duration }}{% endif %}
+              </span>
+            </div>
+            {% if pi.title %}
+              <div class="text-[16px] text-white font-semibold leading-snug mt-1.5 line-clamp-2">{{ pi.title }}</div>
+            {% endif %}
+            {% if pi.body_snippet %}
+              <div class="text-[13px] text-ink-300 leading-snug mt-1.5 line-clamp-3">{{ pi.body_snippet }}</div>
+            {% endif %}
+            {% if pi.author_handle %}
+              <div class="text-[12px] text-ink-400 mt-2">Hosted by {{ pi.author_handle }}</div>
+            {% endif %}
+          </a>
+
+        {% elif plat == 'hf_papers' or plat == 'arxiv' %}
+          {# Paper card — emphasize title, abstract, authors + paper-source-specific metrics. #}
+          {% set m = pi.item_metrics or {} %}
+          <a href="{{ pi.url or '#' }}" target="_blank" rel="noopener"
+             class="mt-3 block border border-ink-700 rounded-2xl px-4 py-3 hover:bg-ink-900/40 transition">
+            <div class="flex items-center gap-2 text-[12px] text-ink-300">
+              <span class="text-base">📄</span>
+              <span class="font-medium text-ink-200">{{ pi.domain or 'arxiv.org' }}</span>
+              <span class="ml-auto text-ink-500">Paper</span>
+            </div>
+            {% if pi.title %}
+              <div class="text-[16px] text-white font-semibold leading-snug mt-1.5 line-clamp-2">{{ pi.title }}</div>
+            {% endif %}
+            {% if pi.body_snippet %}
+              <div class="text-[13px] text-ink-300 leading-snug mt-1.5 line-clamp-3">{{ pi.body_snippet }}</div>
+            {% endif %}
+            <div class="flex items-center gap-3 text-[12px] text-ink-400 mt-2">
+              {% if m.hf_organization %}<span>{{ m.hf_organization }}</span>{% endif %}
+              {% if m.hf_upvotes %}<span class="text-ink-500">·</span><span>↑ {{ m.hf_upvotes }}</span>{% endif %}
+              {% if m.github_stars %}<span class="text-ink-500">·</span><span>★ {{ '{:,}'.format(m.github_stars) }}</span>{% endif %}
+            </div>
+          </a>
+
+        {% else %}
+          {# Default article card (rss, substack, news, web, yc, etc.) — favicon + domain + title + body + byline. #}
+          {% set host = pi.domain or pi.platform %}
+          <a href="{{ pi.url or '#' }}" target="_blank" rel="noopener"
+             class="mt-3 block border border-ink-700 rounded-2xl px-4 py-3 hover:bg-ink-900/40 transition">
+            <div class="flex items-center gap-2 text-[12px] text-ink-300">
+              {% if pi.domain %}
+                <img src="https://www.google.com/s2/favicons?domain={{ pi.domain }}&sz=64"
+                     alt="" loading="lazy"
+                     onerror="this.style.display='none'"
+                     class="w-4 h-4 rounded-sm">
+              {% endif %}
+              <span class="font-medium text-ink-200 truncate">{{ host }}</span>
+              {% if pi.source_display_name and pi.source_display_name != host %}
+                <span class="text-ink-500">·</span>
+                <span class="text-ink-400 truncate">{{ pi.source_display_name }}</span>
+              {% endif %}
+            </div>
+            {% if pi.title %}
+              <div class="text-[17px] text-white font-semibold leading-snug mt-1.5 line-clamp-2 break-words">{{ pi.title }}</div>
+            {% endif %}
+            {% if pi.body_snippet %}
+              <div class="text-[13px] text-ink-300 leading-snug mt-1.5 line-clamp-3 break-words">{{ pi.body_snippet }}</div>
+            {% endif %}
+            {% if pi.author_handle %}
+              <div class="text-[12px] text-ink-400 mt-2">By {{ pi.author_handle }}</div>
+            {% endif %}
+          </a>
+        {% endif %}
+        {% endif %}{# /suppress wrapper for tweet-trigger + screenshot #}
+      {% endif %}
+
+      {# Quoted post (for QT item_type) #}
+      {% if post.quoted_post and post.item_type == 'quote' %}
+      <a href="/post/{{ post.quoted_post.post_id }}"
+         class="mt-3 block border border-ink-700 rounded-2xl px-3 py-2.5 hover:bg-ink-900/50 transition">
+        <div class="flex items-center gap-1.5 text-[14px] leading-tight">
+          {% if post.quoted_post.persona %}
+            {% if post.quoted_post.persona.avatar_url %}
+              <img src="{{ post.quoted_post.persona.avatar_url }}" class="w-5 h-5 rounded-full object-cover bg-ink-900" alt="">
+            {% else %}
+              <div class="w-5 h-5 rounded-full {{ post.quoted_post.persona.avatar_color }} flex items-center justify-center text-white font-bold text-[10px]">
+                {{ post.quoted_post.persona.avatar_letter }}
+              </div>
+            {% endif %}
+            <span class="font-bold text-white truncate">{{ post.quoted_post.persona.title }}</span>
+            <span class="text-ink-400 truncate">@{{ post.quoted_post.persona.handle }}</span>
+          {% endif %}
+          <span class="text-ink-400">·</span>
+          <span class="text-ink-400">{{ format_relative(post.quoted_post.published_at) }}</span>
+        </div>
+        <div class="text-[14px] text-ink-200 whitespace-pre-wrap leading-snug mt-1">{{ post.quoted_post.body }}</div>
+      </a>
+      {% endif %}
+
+      {# Action bar — line-icon style matching Twitter conventions #}
+      <div class="flex items-center justify-between max-w-md mt-3 -ml-1.5 text-ink-400">
+        <button class="group flex items-center gap-1 px-1.5 py-1 rounded-full hover:bg-brand/10 hover:text-brand transition" type="button">
+          <svg viewBox="0 0 24 24" class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12 a9 9 0 0 1 -9 9 c-1.5 0 -3 -.4 -4.3 -1.1 L3 21 l1.1 -4.7 A9 9 0 1 1 21 12 Z"/>
+          </svg>
+          <span class="text-[13px]">{{ post.metrics.replies or '' }}</span>
+        </button>
+        <button class="group flex items-center gap-1 px-1.5 py-1 rounded-full hover:bg-emerald-500/10 hover:text-emerald-400 transition" type="button">
+          <svg viewBox="0 0 24 24" class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17 1 L21 5 L17 9"/><path d="M3 11 V9 a4 4 0 0 1 4 -4 H21"/><path d="M7 23 L3 19 L7 15"/><path d="M21 13 V15 a4 4 0 0 1 -4 4 H3"/>
+          </svg>
+          <span class="text-[13px]">{{ post.metrics.reposts or '' }}</span>
+        </button>
+        <button class="group flex items-center gap-1 px-1.5 py-1 rounded-full hover:bg-rose-500/10 hover:text-rose-400 transition" type="button">
+          <svg viewBox="0 0 24 24" class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20.84 4.61 a5.5 5.5 0 0 0 -7.78 0 L12 5.67 l-1.06 -1.06 a5.5 5.5 0 0 0 -7.78 7.78 l1.06 1.06 L12 21.23 l7.78 -7.78 1.06 -1.06 a5.5 5.5 0 0 0 0 -7.78 z"/>
+          </svg>
+          <span class="text-[13px]">{{ post.metrics.upvotes or '' }}</span>
+        </button>
+        {% if post.parent_item %}
+        <a href="{{ post.parent_item.url or '#' }}" target="_blank" rel="noopener"
+           class="group flex items-center gap-1 px-1.5 py-1 rounded-full hover:bg-brand/10 hover:text-brand transition" title="open source">
+          <svg viewBox="0 0 24 24" class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10 13 a5 5 0 0 0 7.54 .54 L20.5 10.5 a5 5 0 0 0 -7.07 -7.07 L11.7 5.17"/>
+            <path d="M14 11 a5 5 0 0 0 -7.54 -.54 L3.5 13.5 a5 5 0 0 0 7.07 7.07 L12.3 18.83"/>
+          </svg>
+        </a>
+        {% endif %}
+        <a href="/trace/{{ post.post_id }}"
+           class="group flex items-center gap-1 px-1.5 py-1 rounded-full hover:bg-brand/10 hover:text-brand transition" title="trace generation">
+          <svg viewBox="0 0 24 24" class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"/><path d="M12 1 V4"/><path d="M12 20 V23"/><path d="M4.22 4.22 L6.34 6.34"/><path d="M17.66 17.66 L19.78 19.78"/><path d="M1 12 H4"/><path d="M20 12 H23"/><path d="M4.22 19.78 L6.34 17.66"/><path d="M17.66 6.34 L19.78 4.22"/>
+          </svg>
+        </a>
+      </div>
+    </div>
+  </div>
+</article>

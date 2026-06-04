@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+{% block title %}{{ persona.title }} (@{{ persona.handle }}) — ai-social{% endblock %}
+
+{% block content %}
+<div class="sticky top-0 z-10 backdrop-blur bg-black/80 border-b border-ink-800 px-4 py-3">
+  <div class="flex items-center gap-3">
+    <a href="javascript:history.back()" class="hover:bg-ink-900 rounded-full px-2 py-1">←</a>
+    <div>
+      <div class="font-bold">{{ persona.title }}</div>
+      <div class="text-xs text-ink-500">{{ posts|length }} posts</div>
+    </div>
+  </div>
+</div>
+
+<!-- header -->
+<div class="border-b border-ink-800">
+  <div class="h-32 bg-gradient-to-r from-ink-900 via-ink-800 to-ink-900"></div>
+  <div class="px-4 -mt-12 pb-4">
+    <div class="flex items-end justify-between">
+      {% if persona.avatar_url %}
+        <img src="{{ persona.avatar_url }}" class="w-24 h-24 rounded-full object-cover border-4 border-black bg-ink-900" alt="">
+      {% else %}
+        <div class="w-24 h-24 rounded-full {{ persona.avatar_color }} border-4 border-black flex items-center justify-center text-white font-bold text-3xl">
+          {{ persona.avatar_letter }}
+        </div>
+      {% endif %}
+      <div class="flex gap-2 text-xs">
+        <a href="/p/{{ persona.persona_id }}/feed" class="border border-ink-700 hover:bg-ink-900 px-3 py-1.5 rounded-full">
+          📰 Their feed
+        </a>
+        <a href="/p/{{ persona.persona_id }}/engagement" class="border border-ink-700 hover:bg-ink-900 px-3 py-1.5 rounded-full">
+          📊 Decisions
+        </a>
+      </div>
+    </div>
+    <div class="mt-3">
+      <div class="flex items-center gap-1.5">
+        <div class="text-xl font-bold">{{ persona.display_name }}</div>
+        {% if persona.verified %}
+          <svg viewBox="0 0 24 24" class="w-[20px] h-[20px] text-brand" fill="currentColor"><path d="M22.5 12.5c0-1.58-.875-2.95-2.148-3.6.154-.435.238-.905.238-1.4 0-2.21-1.71-3.998-3.818-3.998-.47 0-.92.084-1.336.25C14.818 2.415 13.51 1.5 12 1.5s-2.816.917-3.437 2.25c-.415-.165-.866-.25-1.336-.25-2.11 0-3.818 1.79-3.818 4 0 .494.083.964.237 1.4-1.272.65-2.147 2.018-2.147 3.6 0 1.495.782 2.798 1.942 3.486-.02.17-.032.34-.032.514 0 2.21 1.708 4 3.818 4 .47 0 .92-.086 1.335-.25.62 1.334 1.926 2.25 3.437 2.25 1.512 0 2.818-.916 3.437-2.25.415.163.865.248 1.336.248 2.11 0 3.818-1.79 3.818-4 0-.174-.012-.344-.033-.513 1.158-.687 1.943-1.99 1.943-3.484zm-6.616-3.334-4.334 6.5c-.145.217-.382.334-.625.334-.143 0-.288-.04-.416-.126l-.115-.094-2.415-2.415c-.293-.293-.293-.768 0-1.06s.768-.294 1.06 0l1.77 1.767 3.825-5.74c.23-.345.696-.436 1.04-.207.346.23.44.696.21 1.04z"/></svg>
+        {% endif %}
+      </div>
+      <div class="text-ink-500">@{{ persona.handle }}</div>
+
+      {% if persona.bio %}
+        <p class="mt-3 text-ink-100 leading-snug whitespace-pre-wrap">{{ persona.bio }}</p>
+      {% endif %}
+
+      <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-400">
+        {% if persona.location %}
+          <span class="flex items-center gap-1">
+            <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+            {{ persona.location }}
+          </span>
+        {% endif %}
+        {% if persona.created_at %}
+          <span class="flex items-center gap-1">
+            <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            Joined {{ persona.created_at[:7] }}
+          </span>
+        {% endif %}
+      </div>
+
+      {% if persona.followers is not none %}
+      <div class="mt-3 flex gap-4 text-sm">
+        <span><span class="text-white font-semibold">{{ "{:,}".format(persona.following or 0) }}</span> <span class="text-ink-500">Following</span></span>
+        <span><span class="text-white font-semibold">{{ "{:,}".format(persona.followers) }}</span> <span class="text-ink-500">Followers</span></span>
+        {% if persona.statuses_count %}
+          <span><span class="text-white font-semibold">{{ "{:,}".format(persona.statuses_count) }}</span> <span class="text-ink-500">Posts</span></span>
+        {% endif %}
+      </div>
+      {% endif %}
+
+      <div class="mt-3 flex flex-wrap gap-1">
+        <span class="text-xs px-2 py-0.5 rounded-full bg-ink-900 text-ink-400 border border-ink-800" title="Persona type — internal framing">
+          {{ persona.persona_doc_title }}
+        </span>
+        <span class="text-xs px-2 py-0.5 rounded-full bg-ink-900 text-ink-400 border border-ink-800">
+          primary: {{ persona.primary_platform }}
+        </span>
+        {% if persona.archetype %}
+          <span class="text-xs px-2 py-0.5 rounded-full bg-indigo-950 text-indigo-300 border border-indigo-900" title="Archetype routes friction prompts and biases genre selection (confidence: {{ persona.archetype_confidence }}).">
+            {{ persona.archetype|replace('_',' ') }}
+          </span>
+        {% endif %}
+        {% if persona.follower_tier %}
+          <span class="text-xs px-2 py-0.5 rounded-full bg-ink-900 text-ink-500 border border-ink-800" title="Follower tier — used for engagement-rate calibration.">
+            tier: {{ persona.follower_tier|replace('_',' ') }}
+          </span>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- tabs -->
+    <div class="mt-4 flex gap-2 text-xs flex-wrap">
+      {% for label, count in top_topics %}
+        <span class="px-2 py-1 rounded-full bg-ink-900 border border-ink-800 text-ink-300">
+          {{ label }} <span class="text-ink-500">{{ count }}</span>
+        </span>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- tab nav -->
+<div class="border-b border-ink-800 sticky top-[60px] backdrop-blur bg-black/80 z-10">
+  <nav class="flex text-sm">
+    <a href="#posts" class="flex-1 text-center py-3 font-semibold border-b-2 border-blue-500">Posts ({{ posts|length }})</a>
+    <a href="#about" class="flex-1 text-center py-3 text-ink-500 hover:bg-ink-900">Persona doc</a>
+    <a href="#samples" class="flex-1 text-center py-3 text-ink-500 hover:bg-ink-900">Style samples</a>
+  </nav>
+</div>
+
+<!-- posts -->
+<section id="posts">
+  {% if posts %}
+    {% for post in posts %}{% include "_post_card.html" %}{% endfor %}
+  {% else %}
+    <div class="px-4 py-8 text-center text-ink-500 text-sm">
+      No posts from this persona yet. (They may not have triggered the engagement loop on this sim day.)
+    </div>
+  {% endif %}
+</section>
+
+<!-- persona doc -->
+<section id="about" class="border-t border-ink-800 px-4 py-6">
+  <h2 class="text-lg font-bold mb-3 text-white">Persona document</h2>
+  <p class="text-xs text-ink-500 mb-4">
+    Generated from the user's actual writing samples. Anonymized: the doc never names the handle.
+  </p>
+  <div class="prose-invert max-w-none">
+    {{ md_to_html(persona.persona_md) | safe }}
+  </div>
+</section>
+
+<!-- samples -->
+<section id="samples" class="border-t border-ink-800 px-4 py-6">
+  <h2 class="text-lg font-bold mb-3 text-white">Verbatim writing samples</h2>
+  <p class="text-xs text-ink-500 mb-4">
+    Rotated into the friction prompt + voice-check passes when this persona drafts new content.
+  </p>
+  <div class="space-y-3">
+    {% for s in samples %}
+    <div class="border border-ink-800 rounded-xl p-3 bg-ink-950">
+      <div class="text-xs text-ink-500 mb-1">{{ s.platform }} / {{ s.type }}</div>
+      {% if s.title %}
+        <div class="font-medium text-ink-200 mb-1">{{ s.title }}</div>
+      {% endif %}
+      <div class="text-ink-300 text-sm whitespace-pre-wrap">{{ s.body[:600] }}</div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}
+
+{% block right_rail_extra %}
+<div class="bg-ink-900 rounded-2xl p-4 mb-4">
+  <h2 class="font-bold mb-3">Top sources they consume</h2>
+  <ul class="text-sm space-y-1">
+    {% for sid, n in top_sources %}
+    <li class="text-ink-400">
+      <span class="text-ink-200">{{ sid }}</span>
+      <span class="text-xs text-ink-500"> · {{ n }}</span>
+    </li>
+    {% endfor %}
+  </ul>
+</div>
+{% endblock %}

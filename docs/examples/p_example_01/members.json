@@ -1,0 +1,10 @@
+[
+  {
+    "author_id": "example01synthetic000000000000",
+    "handle": "example_dse",
+    "known_handles": {
+      "twitter": "example_dse"
+    },
+    "_source": "synthetic_example_for_docs"
+  }
+]

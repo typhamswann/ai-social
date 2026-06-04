@@ -1,0 +1,50 @@
+{
+  "n_total_samples": 60,
+  "rt_rate": 0.033,
+  "reply_rate": 0.30,
+  "original_rate": 0.667,
+  "thread_propensity": 0.05,
+  "avg_post_chars": 158,
+  "avg_reply_chars": 142,
+  "mention_density": 0.18,
+  "engagement_persona": "conversationalist",
+  "content_archetype": "essay_writer",
+  "content_profile": {
+    "n_samples": 60,
+    "rt_rate": 0.033,
+    "reply_rate": 0.30,
+    "quote_rate": 0.05,
+    "original_rate": 0.667
+  },
+  "post_origin_dist": {
+    "quote_tweet": 0.05,
+    "reply": 0.30,
+    "podcast_clip": 0.0,
+    "chart_share": 0.05,
+    "image_or_meme": 0.08,
+    "article_share": 0.15,
+    "standalone_text": 0.37
+  },
+  "reactive_ambient_split": {
+    "reactive": 0.70,
+    "ambient": 0.30
+  },
+  "posts_per_day_observed": 1.4,
+  "interactions_per_day": {
+    "likes": 12.0,
+    "replies": 1.8,
+    "qts": 0.3,
+    "reposts": 0.1
+  },
+  "reply_tone_dist": {
+    "agreeing": 0.20,
+    "snarky": 0.10,
+    "contrarian": 0.30,
+    "concrete_add": 0.35,
+    "asking_question": 0.05
+  },
+  "corpus_span_days": 42.5,
+  "n_follow_targets": 4,
+  "top_rt_targets": ["companyacct"],
+  "top_reply_targets": ["otherengineer", "otherdev", "thirdparty"]
+}
